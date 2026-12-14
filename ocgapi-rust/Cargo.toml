@@ -1,0 +1,37 @@
+[package]
+name = "ocgapi"
+version = "0.1.0"
+edition = "2021"
+# 1.75 for the scriptless build; the `scripts` feature pulls in mlua 0.10
+# which needs >= 1.79 (declared per-dependency; cargo enforces it there).
+rust-version = "1.75"
+description = "Faithful Rust port of the EDOPro ygopro-core ocgapi (OCG API v11) duel engine"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/edo9300/ygopro-core"
+readme = "README.md"
+keywords = ["yugioh", "ocg", "duel", "engine"]
+categories = ["game-engines"]
+
+[lib]
+name = "ocgapi"
+# lib for the Rust API + cdylib/staticlib exporting the exact OCG_* C ABI,
+# so the existing gd_ocg GDExtension can link THIS core instead of the
+# C++ one without any call-site change.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[features]
+default = []
+# Lua script-engine support (interpreter.cpp + scriptlib spine). Keeps the
+# default build scriptless-green; enable with `cargo test --features scripts`.
+lua = ["scripts"]
+scripts = ["dep:mlua"]
+
+[dependencies]
+# Lua 5.4 interpreter bindings for the script engine (same interpreter the
+# C++ core embeds). `vendored` compiles Lua from source, no system lua needed.
+mlua = { version = "0.10", features = ["lua54", "vendored"], optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+panic = "abort"

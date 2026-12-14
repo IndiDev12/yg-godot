@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://bhomemenu0001"]
+
+[ext_resource type="Theme" uid="uid://bonspx7stmdwy" path="res://assets/themes/default/new_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://r8dxwx3hefpr" path="res://gdscripts/home_menu.gd" id="2_script"]
+
+[node name="Home" type="Control" unique_id=269326750]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=261502360]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="Center" unique_id=965353085]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/MenuPanel" unique_id=1846050081]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="Menu" type="VBoxContainer" parent="Center/MenuPanel/Margin" unique_id=714441179]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Center/MenuPanel/Margin/Menu" unique_id=511737514]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "CARD GAME"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/MenuPanel/Margin/Menu" unique_id=1223706263]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Deck Editor & Duel Platform"
+horizontal_alignment = 1
+
+[node name="Buttons" type="VBoxContainer" parent="Center/MenuPanel/Margin/Menu" unique_id=416491514]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DeckEditor" type="Button" parent="Center/MenuPanel/Margin/Menu/Buttons" unique_id=747753146]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Deck Editor"
+
+[node name="DuelServer" type="Button" parent="Center/MenuPanel/Margin/Menu/Buttons" unique_id=1867628124]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Duel Server"
+
+[node name="Replays" type="Button" parent="Center/MenuPanel/Margin/Menu/Buttons" unique_id=858970446]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Replays"
+
+[node name="UpdateData" type="Button" parent="Center/MenuPanel/Margin/Menu/Buttons" unique_id=1969439487]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Update card data"
+
+[node name="Quit" type="Button" parent="Center/MenuPanel/Margin/Menu/Buttons" unique_id=1352097156]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Quit"
+
+[node name="Version" type="Label" parent="." unique_id=698826942]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -36.0
+offset_right = 160.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+text = "Prototype - built with Godot 4.6"
+horizontal_alignment = 1

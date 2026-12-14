@@ -1,0 +1,48 @@
+[gd_scene load_steps=3 format=3]
+
+; Crimson Glow - built-in panel wallpaper.
+; An actual Godot UI scene: a dark red base Panel with a soft light red
+; border glow that blends (blurs) from the screen edges towards the center.
+; The optional wallpaper.cfg next to this file only GUIDES consumers
+; (display name / description) - the visual content lives here, in real
+; Panel UI nodes.
+
+[sub_resource type="StyleBoxFlat" id="SB_crimson_base"]
+bg_color = Color(0.137, 0.024, 0.031, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+
+[sub_resource type="StyleBoxFlat" id="SB_crimson_glow"]
+bg_color = Color(0.137, 0.024, 0.031, 0)
+border_width_left = 64
+border_width_top = 64
+border_width_right = 64
+border_width_bottom = 64
+border_color = Color(0.788, 0.416, 0.439, 0.55)
+border_blend = true
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+
+[node name="CrimsonGlow" type="Panel"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_crimson_base")
+
+[node name="GlowBorder" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_crimson_glow")

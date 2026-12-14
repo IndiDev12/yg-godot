@@ -1,0 +1,18 @@
+[package]
+name = "gd_ocg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# default-features = false selects the lean ("lacuna") class set: only
+# builtins + core object classes are codegen'd. This extension needs nothing
+# else, and the full codegen needs more RAM than low-RAM build machines have.
+godot = { version = "0.5.6", default-features = false, features = ["api-4-6"] }
+
+[profile.release]
+opt-level = 2
+strip = true

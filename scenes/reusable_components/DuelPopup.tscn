@@ -1,0 +1,143 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gdscripts/duel/duel_popup.gd" id="1_duel_popup"]
+
+[node name="DuelPopup" type="PanelContainer"]
+script = ExtResource("1_duel_popup")
+
+[node name="Chrome" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="Box" type="VBoxContainer" parent="Chrome"]
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Chrome/Box"]
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Chrome/Box/Header"]
+theme_override_font_sizes/font_size = 16
+size_flags_horizontal = 3
+
+[node name="PassButton" type="Button" parent="Chrome/Box/Header"]
+visible = false
+text = "Pass"
+
+[node name="Chevron" type="Button" parent="Chrome/Box/Header"]
+flat = true
+focus_mode = 0
+text = "▼"
+tooltip_text = "Collapse to a bar at the view center - expand again with one click"
+
+[node name="CollapseBar" type="HBoxContainer" parent="Chrome/Box"]
+visible = false
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CollapseTitle" type="Label" parent="Chrome/Box/CollapseBar"]
+theme_override_font_sizes/font_size = 13
+modulate = Color(1, 0.9, 0.6, 0.85)
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 2
+
+[node name="ExpandButton" type="Button" parent="Chrome/Box/CollapseBar"]
+flat = true
+focus_mode = 0
+text = "▲  expand"
+tooltip_text = "The response window is parked here - expand it again with one click"
+
+[node name="BarRow" type="HBoxContainer" parent="Chrome/Box"]
+visible = false
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="BarArt" type="TextureRect" parent="Chrome/Box/BarRow"]
+visible = false
+custom_minimum_size = Vector2(40, 58)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+tooltip_text = "The card this selection is about"
+
+[node name="BarTitle" type="Label" parent="Chrome/Box/BarRow"]
+custom_minimum_size = Vector2(120, 0)
+theme_override_font_sizes/font_size = 15
+modulate = Color(1, 0.9, 0.6, 1)
+clip_text = true
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.6
+mouse_filter = 2
+
+[node name="BarMsg" type="Label" parent="Chrome/Box/BarRow"]
+custom_minimum_size = Vector2(88, 0)
+theme_override_font_sizes/font_size = 12
+modulate = Color(1, 1, 1, 0.66)
+clip_text = true
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+mouse_filter = 2
+
+[node name="BarCancel" type="Button" parent="Chrome/Box/BarRow"]
+visible = false
+size_flags_vertical = 4
+text = "Cancel"
+
+[node name="BarConfirm" type="Button" parent="Chrome/Box/BarRow"]
+size_flags_vertical = 4
+text = "Confirm"
+
+[node name="Scroll" type="ScrollContainer" parent="Chrome/Box"]
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
+
+[node name="Row" type="HBoxContainer" parent="Chrome/Box/Scroll"]
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="List" type="VBoxContainer" parent="Chrome/Box"]
+visible = false
+theme_override_constants/separation = 8
+
+[node name="Actions" type="HBoxContainer" parent="Chrome/Box"]
+visible = false
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="NoteBox" type="PanelContainer" parent="Chrome/Box"]
+visible = false
+mouse_filter = 2
+
+[node name="NoteMargin" type="MarginContainer" parent="Chrome/Box/NoteBox"]
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
+
+[node name="Note" type="Label" parent="Chrome/Box/NoteBox/NoteMargin"]
+theme_override_font_sizes/font_size = 12
+modulate = Color(1, 1, 1, 0.62)
+
+[node name="Footer" type="HBoxContainer" parent="Chrome/Box"]
+visible = false
+theme_override_constants/separation = 8
+
+[node name="CountLabel" type="Label" parent="Chrome/Box/Footer"]
+theme_override_font_sizes/font_size = 13
+modulate = Color(1, 0.9, 0.6, 1)
+size_flags_horizontal = 3
+
+[node name="CancelButton" type="Button" parent="Chrome/Box/Footer"]
+text = "Cancel"
+
+[node name="ConfirmButton" type="Button" parent="Chrome/Box/Footer"]
+disabled = true
+text = "Confirm"

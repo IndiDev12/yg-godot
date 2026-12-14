@@ -1,0 +1,1091 @@
+[gd_scene format=3 uid="uid://c8djftd5iclyn"]
+
+[ext_resource type="Texture2D" uid="uid://bhmavootl5gqy" path="res://assets/themes/default/textures/icons/delete-outline.png" id="1_wy1il"]
+[ext_resource type="Texture2D" uid="uid://dqh5h0l2m4q5r" path="res://assets/themes/default/textures/icons/checkbox-marked.png" id="2_22lg7"]
+[ext_resource type="Texture2D" uid="uid://hvm2bybus77k" path="res://assets/themes/default/textures/icons/clipboard-check-multiple.png" id="3_mt4j6"]
+[ext_resource type="Texture2D" uid="uid://pbbs6ag0555c" path="res://assets/themes/default/textures/icons/pencil-box.png" id="4_eio71"]
+[ext_resource type="Texture2D" uid="uid://co14qexry60qy" path="res://assets/themes/default/textures/icons/table.png" id="5_jauu5"]
+[ext_resource type="Texture2D" uid="uid://dbfeuit5sc3a8" path="res://assets/themes/default/textures/icons/table-row.png" id="6_3gk44"]
+[ext_resource type="Texture2D" uid="uid://05fl3co07q2q" path="res://assets/themes/default/textures/icons/table-row-plus-after.png" id="7_xio5t"]
+[ext_resource type="Script" uid="uid://byjpv2gxegtu1" path="res://gdscripts/deck_grid_test.gd" id="8_xgj7l"]
+[ext_resource type="PackedScene" uid="uid://de6p8vio2tuwd" path="res://scenes/reusable_components/deck_card.tscn" id="9_is6ho"]
+[ext_resource type="Texture2D" uid="uid://gpfbi3bi3ccy" path="res://assets/themes/default/textures/icons/table-row-height.png" id="10_wsog0"]
+[ext_resource type="Texture2D" uid="uid://cw3rki8mg24aw" path="res://assets/themes/default/textures/icons/table-pivot.png" id="11_p72hm"]
+[ext_resource type="Texture2D" uid="uid://cf2wite6c62op" path="res://assets/themes/default/textures/monster_card_type/effect.png" id="12_4dkjq"]
+[ext_resource type="Texture2D" uid="uid://bjsdahwatm5yo" path="res://assets/themes/default/textures/monster_card_type/effect_p.png" id="13_xk5nk"]
+[ext_resource type="Texture2D" uid="uid://c4cl60oncylav" path="res://assets/themes/default/textures/monster_card_type/normal.png" id="14_1h8op"]
+[ext_resource type="Texture2D" uid="uid://mb61gn7oeym3" path="res://assets/themes/default/textures/monster_card_type/normal_p.png" id="15_i3scv"]
+[ext_resource type="Texture2D" uid="uid://1dp4xihio24k" path="res://assets/themes/default/textures/monster_card_type/ritual.png" id="16_i7sg0"]
+[ext_resource type="Texture2D" uid="uid://b1yd4gar0dfwo" path="res://assets/themes/default/textures/monster_card_type/ritual_p.png" id="17_ygrya"]
+[ext_resource type="Texture2D" uid="uid://b1ag4mexbdb25" path="res://assets/themes/default/textures/monster_card_type/fusion.png" id="18_5hdu4"]
+[ext_resource type="Texture2D" uid="uid://d13qxotyru5gi" path="res://assets/themes/default/textures/monster_card_type/fusion_p.png" id="19_dlyka"]
+[ext_resource type="Texture2D" uid="uid://c5ps8mbigojx0" path="res://assets/themes/default/textures/monster_card_type/synchro.png" id="20_f2j1m"]
+[ext_resource type="Texture2D" uid="uid://ckvpg2fvtyxr3" path="res://assets/themes/default/textures/monster_card_type/synchro_p.png" id="21_pcf15"]
+[ext_resource type="Texture2D" uid="uid://vumfn1x1s6wd" path="res://assets/themes/default/textures/monster_card_type/xyz.png" id="22_mk02d"]
+[ext_resource type="Texture2D" uid="uid://dm2qxpjjldp7x" path="res://assets/themes/default/textures/monster_card_type/xyz_p.png" id="23_nsfnc"]
+[ext_resource type="Texture2D" uid="uid://bs6yimgd8sau7" path="res://assets/themes/default/textures/monster_card_type/link.png" id="24_tot0q"]
+[ext_resource type="Texture2D" uid="uid://bpcseq30fm7t8" path="res://assets/themes/default/textures/monster_card_type/spell.png" id="25_1fii6"]
+[ext_resource type="Texture2D" uid="uid://dta62g4qqydwp" path="res://assets/themes/default/textures/monster_card_type/trap.png" id="26_u6e8i"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xrkgp"]
+bg_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6eayh"]
+bg_color = Color(0.88209057, 0.48042762, 0.107322104, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i7o55"]
+bg_color = Color(0.50245106, 0.1365692, 0.53940195, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jpsye"]
+bg_color = Color(0.35540316, 0.68252546, 0.45677167, 1)
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_detail = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vn8v1"]
+bg_color = Color(0.11243192, 0.112431966, 0.11243186, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_a76bk"]
+corner_radius_top_left = 20
+corner_radius_bottom_left = 20
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vorho"]
+corner_radius_top_left = 12
+corner_radius_bottom_left = 12
+corner_detail = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m71n4"]
+bg_color = Color(0.7967493, 0.3528154, 0.11228547, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dt2cr"]
+bg_color = Color(0.7967493, 0.3528154, 0.11228547, 1)
+border_width_left = 7
+border_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_k4hqi"]
+bg_color = Color(0.7921569, 0.54509807, 0.14117648, 1)
+border_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l466j"]
+bg_color = Color(0.7921569, 0.54509807, 0.14117648, 1)
+border_width_left = 7
+border_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2pjqa"]
+bg_color = Color(0.20619902, 0.39858258, 0.6179762, 1)
+border_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5a0pp"]
+bg_color = Color(0.20619902, 0.39858258, 0.6179762, 1)
+border_width_left = 5
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lsn1v"]
+bg_color = Color(0.40897915, 0.26141614, 0.47039616, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mi13x"]
+bg_color = Color(0.40784314, 0.2627451, 0.47058824, 1)
+border_width_left = 5
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eq7ta"]
+bg_color = Color(0.86245626, 0.7737182, 0.9039456, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_37tbp"]
+bg_color = Color(0.86245626, 0.7737182, 0.9039456, 1)
+border_width_left = 7
+border_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_odatr"]
+bg_color = Color(0, 0, 0, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5vugj"]
+bg_color = Color(0, 0, 0, 1)
+border_width_left = 5
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wvi04"]
+bg_color = Color(0.1418817, 0.2587721, 0.5708491, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xly64"]
+bg_color = Color(8.904189e-07, 0.51745486, 0.36331952, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xxuwc"]
+bg_color = Color(0.49404436, 0.15189812, 0.37087753, 1)
+border_color = Color(0, 0.93960965, 0.6739717, 1)
+border_blend = true
+
+[node name="Deck" type="HBoxContainer" unique_id=873269707]
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=196801561]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Header" type="Panel" parent="VBoxContainer" unique_id=50001434]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_xrkgp")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Header" unique_id=48382106]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SelectDecks" type="MenuButton" parent="VBoxContainer/Header/HBoxContainer" unique_id=1778645248]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "decks"
+item_count = 2
+popup/item_0/text = "d1"
+popup/item_0/id = 0
+popup/item_1/text = "d2"
+popup/item_1/id = 1
+
+[node name="DeckTools" type="HBoxContainer" parent="VBoxContainer/Header/HBoxContainer" unique_id=1661537518]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Button" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckTools" unique_id=1002329267]
+custom_minimum_size = Vector2(23, 0)
+layout_mode = 2
+text = "+"
+
+[node name="Button2" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckTools" unique_id=56967218]
+custom_minimum_size = Vector2(23, 0)
+layout_mode = 2
+icon = ExtResource("1_wy1il")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Button3" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckTools" unique_id=395796831]
+custom_minimum_size = Vector2(23, 0)
+layout_mode = 2
+icon = ExtResource("2_22lg7")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Button4" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckTools" unique_id=1870599729]
+custom_minimum_size = Vector2(23, 0)
+layout_mode = 2
+icon = ExtResource("3_mt4j6")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Button5" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckTools" unique_id=224518161]
+custom_minimum_size = Vector2(23, 0)
+layout_mode = 2
+icon = ExtResource("4_eio71")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DeckPanelsTabs" type="HBoxContainer" parent="VBoxContainer/Header/HBoxContainer" unique_id=1061254501]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="MainTab" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckPanelsTabs" unique_id=1510062215]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_6eayh")
+icon = ExtResource("5_jauu5")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ExtraTab" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckPanelsTabs" unique_id=84358241]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_i7o55")
+icon = ExtResource("6_3gk44")
+icon_alignment = 1
+expand_icon = true
+
+[node name="SideTab" type="Button" parent="VBoxContainer/Header/HBoxContainer/DeckPanelsTabs" unique_id=157550177]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_jpsye")
+icon = ExtResource("7_xio5t")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DeckPanelsContainer" type="VBoxContainer" parent="VBoxContainer" unique_id=1925110484]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MainDeckCardsGrid" type="Panel" parent="VBoxContainer/DeckPanelsContainer" unique_id=1742564225]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_vn8v1")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid" unique_id=2088624587]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 12.0
+offset_right = -7.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+follow_focus = true
+draw_focus_border = true
+horizontal_scroll_mode = 0
+
+[node name="DeckGridTest" type="HFlowContainer" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer" unique_id=2013482951]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = -43
+theme_override_constants/v_separation = 10
+alignment = 0
+last_wrap_alignment = 0
+script = ExtResource("8_xgj7l")
+min_h_separation = 10
+
+[node name="DeckCard" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=796046440 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard2" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1250730965 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard3" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=885475454 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard4" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=404846532 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard5" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1161211405 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard6" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2000215593 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard7" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1534268333 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard8" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=777357031 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard9" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=711356310 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard10" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=175640692 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard11" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1406310005 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard12" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1850228053 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard13" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=714375981 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard14" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=454539620 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard15" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1106848284 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard16" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1393706858 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard17" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=140668361 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard18" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=59826129 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard19" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1423285106 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard20" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1059676640 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard21" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1313225711 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard22" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1410759256 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard23" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=885907602 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard24" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=24190396 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard25" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2092362091 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard26" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=524299099 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard27" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1357226693 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard28" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1087855904 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard29" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1887433555 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard30" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1313068496 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard31" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=440804621 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard32" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1923679916 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard33" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1616574156 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard34" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1730565996 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard35" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=951030308 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard36" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1762683729 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard37" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2014357950 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard38" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1959741318 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard39" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=131491315 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard40" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=46970161 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard41" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2077604123 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard42" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=409286895 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard43" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=149346156 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard44" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2008851198 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard45" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1161286566 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard46" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1328356172 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard47" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1458299864 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard48" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1914012943 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard49" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=969516592 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard50" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=78468823 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard51" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2013600979 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard52" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1494013527 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard53" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=795881723 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard54" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1289063317 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard55" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1104612546 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard56" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=789560258 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard57" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1038712417 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard58" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1648363652 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard59" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=868649755 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard60" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=322963064 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard61" parent="VBoxContainer/DeckPanelsContainer/MainDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1938714565 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="ExtraCardsGrid" type="Panel" parent="VBoxContainer/DeckPanelsContainer" unique_id=1779682957]
+custom_minimum_size = Vector2(400, 100)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vn8v1")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid" unique_id=1378313101]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 12.0
+offset_right = -7.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+follow_focus = true
+draw_focus_border = true
+horizontal_scroll_mode = 0
+
+[node name="DeckGridTest" type="HFlowContainer" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer" unique_id=635342725]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = -25
+theme_override_constants/v_separation = 10
+alignment = 0
+last_wrap_alignment = 0
+script = ExtResource("8_xgj7l")
+min_h_separation = 10
+
+[node name="DeckCard" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=432066727 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard2" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=1236388812 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard3" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=1522589324 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard4" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=1643629922 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard5" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=666331229 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard6" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=2114923436 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard7" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=720342730 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard8" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=1995182172 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard9" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=938431467 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard10" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=423793399 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard11" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=937547322 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard12" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=1241934815 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard13" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=690268840 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard14" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=162959435 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard15" parent="VBoxContainer/DeckPanelsContainer/ExtraCardsGrid/ScrollContainer/DeckGridTest" unique_id=90452930 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="SideDeckCardsGrid" type="Panel" parent="VBoxContainer/DeckPanelsContainer" unique_id=1488891290]
+custom_minimum_size = Vector2(400, 100)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vn8v1")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid" unique_id=505047772]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 12.0
+offset_right = -7.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+follow_focus = true
+draw_focus_border = true
+horizontal_scroll_mode = 0
+
+[node name="DeckGridTest" type="HFlowContainer" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer" unique_id=2021564427]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = -25
+theme_override_constants/v_separation = 10
+alignment = 0
+last_wrap_alignment = 0
+script = ExtResource("8_xgj7l")
+min_h_separation = 10
+
+[node name="DeckCard" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1369101052 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard2" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1105380406 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard3" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1335670402 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard4" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=441666707 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard5" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1343323233 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard6" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=406624384 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard7" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=2016216075 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard8" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=14896477 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard9" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=37984524 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard10" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=690437696 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard11" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=189030237 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard12" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1431434327 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard13" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1164013056 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard14" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=156724389 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="DeckCard15" parent="VBoxContainer/DeckPanelsContainer/SideDeckCardsGrid/ScrollContainer/DeckGridTest" unique_id=1297165206 instance=ExtResource("9_is6ho")]
+layout_mode = 2
+
+[node name="Status" type="Panel" parent="VBoxContainer" unique_id=971198312]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vn8v1")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/Status" unique_id=1131231761]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_right = -7.0
+grow_horizontal = 2
+grow_vertical = 2
+vertical_scroll_mode = 0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Status/ScrollContainer" unique_id=166429325]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 30
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer" unique_id=2042155606]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Label2" type="Label" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/HBoxContainer" unique_id=1228608745]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_a76bk")
+text = "40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Label3" type="Label" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/HBoxContainer" unique_id=729595108]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_a76bk")
+text = "40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Label4" type="Label" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/HBoxContainer" unique_id=283764423]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_a76bk")
+text = "40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MenuButton2" type="MenuButton" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer" unique_id=625335349]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Bans"
+item_count = 2
+popup/item_0/text = "d1"
+popup/item_0/id = 0
+popup/item_1/text = "d2"
+popup/item_1/id = 1
+
+[node name="Sort" type="HBoxContainer" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer" unique_id=1037391813]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Button" type="OptionButton" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/Sort" unique_id=1489262083]
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+icon_alignment = 1
+expand_icon = true
+item_count = 1
+popup/item_0/text = "type"
+popup/item_0/id = 0
+
+[node name="VerticalCheckButtonContainer" type="Panel" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/Sort" unique_id=2045894216]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+
+[node name="CheckButton" type="CheckButton" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/Sort/VerticalCheckButtonContainer" unique_id=737752387]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 1.5707964
+pivot_offset_ratio = Vector2(0.5, 0.5)
+
+[node name="HBoxContainer3" type="HBoxContainer" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer" unique_id=1436415322]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Button" type="Button" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/HBoxContainer3" unique_id=684885105]
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+icon = ExtResource("10_wsog0")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Button2" type="Button" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer/HBoxContainer3" unique_id=676557636]
+custom_minimum_size = Vector2(30, 0)
+layout_mode = 2
+icon = ExtResource("11_p72hm")
+icon_alignment = 1
+expand_icon = true
+
+[node name="CheckButton" type="CheckButton" parent="VBoxContainer/Status/ScrollContainer/HBoxContainer" unique_id=795876569]
+visible = false
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_vorho")
+icon_alignment = 1
+expand_icon = true
+
+[node name="CardsTypeCounter" type="HBoxContainer" parent="." unique_id=360935466]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="CardTypesBadges" type="VBoxContainer" parent="CardsTypeCounter" unique_id=261902171]
+layout_mode = 2
+alignment = 1
+
+[node name="CenterContainer" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1068723909]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer" unique_id=1567416250]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("12_4dkjq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer" unique_id=828731144]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer2" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=406822149]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer2" unique_id=326280878]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("13_xk5nk")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer2" unique_id=719666105]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer3" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=554928126]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer3" unique_id=1914726762]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("14_1h8op")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer3" unique_id=71328268]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer4" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1299855096]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer4" unique_id=706287758]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("15_i3scv")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer4" unique_id=512969620]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer14" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1871715664]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer14" unique_id=525121061]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("16_i7sg0")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer14" unique_id=2035671276]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer15" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=42316076]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer15" unique_id=2096726301]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("17_ygrya")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer15" unique_id=889466590]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer5" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=2045042814]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer5" unique_id=664629210]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("18_5hdu4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer5" unique_id=1417767503]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer6" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=2024073786]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer6" unique_id=22619438]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("19_dlyka")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer6" unique_id=947043906]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer7" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=538105092]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer7" unique_id=621943626]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("20_f2j1m")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer7" unique_id=1164434577]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer8" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=112869868]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer8" unique_id=2122250858]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("21_pcf15")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer8" unique_id=519562341]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer9" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1921147417]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer9" unique_id=896948589]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("22_mk02d")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer9" unique_id=927847154]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer10" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1931309274]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer10" unique_id=2101670810]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("23_nsfnc")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer10" unique_id=452800626]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer11" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1590157647]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer11" unique_id=884020075]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("24_tot0q")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer11" unique_id=1468237366]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer12" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=1672936398]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer12" unique_id=711216637]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("25_1fii6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer12" unique_id=459266552]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterContainer13" type="CenterContainer" parent="CardsTypeCounter/CardTypesBadges" unique_id=2049228799]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CardsTypeCounter/CardTypesBadges/CenterContainer13" unique_id=1170589149]
+custom_minimum_size = Vector2(25, 25)
+layout_mode = 2
+texture = ExtResource("26_u6e8i")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardsTypeCounter/CardTypesBadges/CenterContainer13" unique_id=253596713]
+layout_mode = 2
+theme_override_constants/outline_size = 10
+text = "60"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CardTypesBarChart" type="VBoxContainer" parent="CardsTypeCounter" unique_id=1831317292]
+custom_minimum_size = Vector2(8, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Panel2" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1487581809]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_m71n4")
+
+[node name="Panel3" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1469616765]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dt2cr")
+
+[node name="Panel4" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=321013849]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_k4hqi")
+
+[node name="Panel5" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1000393469]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_l466j")
+
+[node name="Panel6" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=148355389]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_2pjqa")
+
+[node name="Panel7" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1896021247]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_5a0pp")
+
+[node name="Panel" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1821154326]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_lsn1v")
+
+[node name="Panel9" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1754327252]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_mi13x")
+
+[node name="Panel10" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=714496331]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_eq7ta")
+
+[node name="Panel8" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=133464255]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_37tbp")
+
+[node name="Panel12" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=98078085]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_odatr")
+
+[node name="Panel13" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1994744153]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_5vugj")
+
+[node name="Panel14" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=280860150]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_wvi04")
+
+[node name="Panel15" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1489790410]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_xly64")
+
+[node name="Panel11" type="Panel" parent="CardsTypeCounter/CardTypesBarChart" unique_id=1760014813]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_xxuwc")

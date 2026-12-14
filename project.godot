@@ -1,0 +1,39 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Card Game"
+run/main_scene="res://scenes/Home.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+AppSettings="*res://gdscripts/app_settings.gd"
+ThemeManager="*res://gdscripts/theme_manager.gd"
+WallpaperManager="*res://gdscripts/wallpaper_manager.gd"
+AudioManager="*res://gdscripts/audio_manager.gd"
+CardDatabase="*res://gdscripts/search/CardDatabase.gd"
+CardThumbnailLoader="*res://gdscripts/deck_card/ThumbnailLoader.gd"
+CardAsyncThumbnailLoader="*res://gdscripts/deck_card/AsyncThumbnailLoader.gd"
+YdkParser="*res://gdscripts/ydk_parser.gd"
+BanListManager="*res://gdscripts/ban_list_manager.gd"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=2
+rendering_device/driver.windows="d3d12"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
