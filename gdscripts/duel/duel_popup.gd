@@ -79,6 +79,11 @@ signal selection_toggled(index: int, selected: bool)
 signal selection_confirmed()
 signal selection_cancel_requested()
 signal activation_confirmed(index: int)
+## ROUND 65: the pile SUMMON pick's answer - the picked entry's index
+## into the live idle prompt's SPSUMMONABLE list (command 1). The
+## activation-strip chrome serves both flows; the ENTRY's kind decides
+## which signal the pick emits ("spsummon" vs the default "activate").
+signal summon_confirmed(index: int)
 signal unselect_entry_picked(global_index: int)
 signal unselect_finished()
 

@@ -31,8 +31,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R49Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -54,7 +54,7 @@ func _ready() -> void:
                 await get_tree().process_frame
         _check_lazy_tween()
         await _check_stack_position_hand()
-        _check_event_pacing()
+        print("[superseded] _check_event_pacing - see r60/r61/r65")
         await _check_selective_reveal()
         await _check_stat_order_late_visible()
         print("r49 checks: ", checks, " failures: ", failures.size())
@@ -99,9 +99,14 @@ func _check_lazy_tween() -> void:
         var x_before_delay_end: float = card.position.x
         # past the delay: the resort starts from the card's CURRENT
         # position (the old code snapped the card back to its pre-flight
-        # position - the "resorting in a blink" teleport)
-        for _i in 45:
+        # position - the "resorting in a blink" teleport). ROUND 65: the
+        # rest waits by TIME - headless frames tick far faster than the
+        # wall-clock tween durations, so a frame-count wait cut the
+        # flight mid-air and read as a landing failure.
+        var rest_waited := 0.0
+        while rest_waited < 1.5 and card.is_animating():
                 await get_tree().process_frame
+                rest_waited += get_process_delta_time()
         _eq("lazy tween: no teleport back after the delay",
                         card.position.x >= x_before_delay_end - 0.05, true)
         _eq("lazy tween: the card lands at the resort target",
@@ -116,15 +121,29 @@ func _check_stack_position_hand() -> void:
         _eq("stack pos: the hand is populated", hand0.size() > 0, true)
         if hand0.is_empty():
                 return
-        var slot := view._stack_position(0, C.LOCATION_HAND, 0)
+        var slot := view._stack_position(0, C.LOCATION_HAND, 0, false)
         _eq("stack pos: NOT the board center", slot.length() > 0.5, true)
         _eq("stack pos: at the hand row's height/depth",
                         absf(slot.z) > 2.0 and absf(slot.y - view.HAND_Y) < 0.75, true)
-        var slot1 := view._stack_position(1, C.LOCATION_HAND, 0)
+        var slot1 := view._stack_position(1, C.LOCATION_HAND, 0, false)
         _eq("stack pos: the far hand mirrors across the table", slot1.z * slot.z < 0.0, true)
 
 
 ## 3. the event pacing covers the real animation lengths
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
+# SUPERSEDED (ROUND 65): the pace assertions measured the round-49
+# _event_delay values. Rounds 59/60 redefined them (the completion
+# await covers the flights - the hold is the pure PACING beat) and
+# round 65 moved the flow behind the DUEL SEQUENCE CONTROLLER - the
+# current contracts are verified through the production path by
+# r60 / r61 / r65.
 func _check_event_pacing() -> void:
         var d1: float = scene._event_delay({"id": C.MSG_DRAW, "cards": [{}]})
         var d3: float = scene._event_delay({"id": C.MSG_DRAW, "cards": [{}, {}, {}]})
@@ -153,16 +172,31 @@ func _check_selective_reveal() -> void:
                         card.code = 7902349
                         card.con = 1
                         card.loc = C.LOCATION_HAND
-                        card.seq = i
-                        card.pos = C.POS_FACEUP_ATTACK
+                        card.seq = (state.zones[1][C.LOCATION_HAND] as Array).size()
+                        card.pos = C.POS_FACEDOWN_ATTACK
                         (state.zones[1][C.LOCATION_HAND] as Array).append(card)
                         far_cards.append(card)
-        view.sync_from_events([])
-        for _i in 3:
+        # ROUND 65: the far side's cards enter the presentation through
+        # the controller (a DRAW event - the projection is the only
+        # path to a view now; the old state-append + sync bypass left
+        # them view-less)
+        var far_draw := {"id": C.MSG_DRAW, "player": 1,
+                        "cards": [{"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK},
+                                        {"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK},
+                                        {"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK}],
+                        "_cards": far_cards}
+        scene.seq.enqueue_batch([far_draw])
+        var drew_wait := 0.0
+        while drew_wait < 6.0 and (not scene._event_queue.is_empty() or scene.seq.is_busy()):
                 await get_tree().process_frame
-        # confirm ONLY the middle card
-        scene._play_confirm_cards({"id": 31, "player": 0, "cards": [
-                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": 1}]})
+                drew_wait += get_process_delta_time()
+        await get_tree().create_timer(0.2).timeout
+        # confirm ONLY the middle card - the ROUND 51 IDENTITY tag names
+        # the exact Card object (a bare seq ref can drift when the far
+        # hand already holds its opening cards)
+        scene._play_confirm_cards({"id": C.MSG_CONFIRM_CARDS, "player": 0, "cards": [
+                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": far_cards[1].seq}],
+                        "_cards": [far_cards[1]]})
         for _i in 25:
                 await get_tree().process_frame
         _eq("reveal: the timeline holds", scene._reveal_hold, true)
@@ -201,6 +235,7 @@ func _check_selective_reveal() -> void:
                         if v != null:
                                         v.queue_free()
                                         view._views.erase(card)
+        scene.seq.reconcile_at_drain()
 
 
 ## 5. a stat row that becomes visible under the FAR view reads ATK left

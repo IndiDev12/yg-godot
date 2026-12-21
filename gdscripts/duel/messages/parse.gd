@@ -322,7 +322,11 @@ static func _parse_one(r: DuelMessages.Reader, size: int) -> Dictionary:
 						var cards4: Array[Dictionary] = []
 						var n8 := r.u32()
 						for i in n8:
-								cards4.append({"code": r.u32(), "con": r.u8(), "loc": r.u32(), "seq": r.u32()})
+								# ROUND 65: the core writes (code u32, con u8, loc u8, seq u32) -
+					# the old loc u32 read consumed 3 phantom bytes per entry and
+					# desynced the whole packet (the garbage refs crashed get_card
+					# with the "Out of bounds get index 3" class).
+									cards4.append({"code": r.u32(), "con": r.u8(), "loc": r.u8(), "seq": r.u32()})
 						d["cards"] = cards4
 				_:
 						# unmapped: keep raw payload size so the driver can warn

@@ -75,8 +75,12 @@ func _layout_hands(instant := true) -> void:
 								# parallel_departure_close - so the group's completion
 								# settle is an idempotent no-op and the row already rests
 								# at the current width the moment it lands).
+								# ROUND 67: a QUEUED shuffle for the side also holds - the
+								# resort's own gather+deal owns the row's next shape; an
+								# eager generic pass here read as another resort wave
 								if view.hand_anim._side_has_queued_departures(p) \
-												or view.hand_anim.side_group_active(p):
+												or view.hand_anim.side_group_active(p) \
+												or view.shuffle_pending(p):
 												view._hand_fit_depth[p] = _plane_depth(p)
 												_hold_ride_row(p, row, instant)
 												continue
@@ -90,21 +94,13 @@ func _layout_hands(instant := true) -> void:
 								# paced timeline) is out UP FRONT - the row re-solves ONCE for the
 								# group, never one "resort" wave per departing card.
 								var hand: Array = view.state.zones[p][C.LOCATION_HAND]
-								var laid: Array = []
-								for card in view.state.hand_visual_order(p):
-												if card == null:
-																continue
-												if view._timeline_ahead and not view._views.has(card):
-																continue
-												# ROUND 46: a queued-but-unplayed hand arrival - skip it
-												# entirely (see _pending_hand_cards)
-												if view._pending_hand_cards.has(card):
-																continue
-												# ROUND 57: a queued-but-unplayed hand DEPARTURE - its view
-												# stays at its slot until its own flight plays
-												if view._departing_hand_cards.has(card):
-																continue
-												laid.append(card)
+								# ROUND 65: the LAID list - the PRESENTED PROJECTION's solve members
+								# (the cards whose presentation events PLAYED; a pending arrival and a
+								# still-sitting leaver are both out - the old state-hand filter could
+								# drift between two passes of one batch, and every later solve then
+								# read as ANOTHER visible "resort" wave). The projection is maintained
+								# by the sequence controller at each event's own play moment.
+								var laid: Array = view.hand_anim.presented_hand_cards(p)
 								var n := laid.size()
 								# ROUND 48: the row only re-solves when its structure CHANGED - a
 								# count mismatch or an explicit relayout trigger (instant:
@@ -147,6 +143,13 @@ func _layout_hands(instant := true) -> void:
 																# it stays off-board until its own presentation event plays
 																if cview == null:
 																				continue
+												# ROUND 67: a member whose view is already flying OUT (its loc
+												# points at a pile / field destination - a departure or transition
+												# flight a sync path just started) keeps its course - the laid pass
+												# never stamps it back into the row (the stamp + retarget here was
+												# the last steal-back path; see hand_animator's solve guards)
+												if cview.is_animating() and cview.loc != C.LOCATION_HAND:
+													continue
 												cview.con = p
 												cview.loc = C.LOCATION_HAND
 												cview.seq = hand.find(card)
@@ -232,22 +235,12 @@ func _plane_depth(p: int) -> float:
 ## position. Nothing compresses, nothing overlaps, nothing detaches
 ## from the row mid-group.
 func _hold_ride_row(p: int, row: HBox3D, instant := false) -> void:
-				var held: Array = []
-				for card in view.state.hand_visual_order(p):
-								if card == null:
-												continue
-								if view._pending_hand_cards.has(card):
-												continue
-								if view._departing_hand_cards.has(card):
-												continue
-								held.append(card)
-				# the still-sitting leavers ride along too (their views are in
-				# the row even though the state hand already dropped them)
-				for leaver in view._departing_hand_cards:
-								if leaver == null:
-												continue
-								if int(leaver.con) == p or int(leaver.owner) == p:
-												held.append(leaver)
+				# ROUND 65: the held list - the RIDING PROJECTION (the solve members
+				# PLUS the still-sitting leavers, whose leaving events are still
+				# queued; their views rest at their slots until each one's own
+				# flight plays). One list from the projection - never two loops that
+				# could disagree about membership.
+				var held: Array = view.hand_anim.presented_riding_cards(p)
 				var marker_n := row.get_child_count()
 				if marker_n <= 0 or held.is_empty():
 								return
@@ -261,6 +254,10 @@ func _hold_ride_row(p: int, row: HBox3D, instant := false) -> void:
 								# its group's settle re-solves the row (at the CURRENT
 								# width) the moment it lands
 								if view.hand_anim.is_arrival_in_flight(p, cv) and cv.is_animating():
+												continue
+								# ROUND 67: a view flying OUT of the row keeps its course
+								# (the ride never steals a departure back onto a marker)
+								if cv.is_animating() and cv.loc != C.LOCATION_HAND:
 												continue
 								# the marker this card already sits on (closest)
 								var best_i := -1

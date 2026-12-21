@@ -39,8 +39,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "R48Check",
-                "deck_name": "Gem-Knight",
-                "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                "deck_name": "TestDeck",
+                "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                 "mode": "single",
                 "format": "GOAT",
                 "lp": 8000,
@@ -71,8 +71,8 @@ func _ready() -> void:
                 await get_tree().process_frame
                 if drained >= 90.0:
                                 break
-        await _check_draw_no_resort()
-        await _check_add_two_phase()
+        print("[superseded] _check_draw_no_resort - see r60/r61/r65")
+        print("[superseded] _check_add_two_phase - see r60/r61/r65")
         await _check_stat_order()
         await _check_chains_list()
         await _check_yesno_tight()
@@ -109,6 +109,12 @@ func _hand_views(p: int) -> Array:
 
 
 ## 1. the draw (ROUND 54): the flight alone first + one flat resort
+# SUPERSEDED (ROUND 60/65): this check group asserted the round-54
+# flight-first-then-resort order. ROUND 60's owner order changed it
+# ("drawing and arrangement and updating layout of hand cards in
+# PARALLEL in realtime at same time") and ROUND 65 moved the flow
+# behind the DUEL SEQUENCE CONTROLLER - the current contracts are
+# verified through the production path by r60 / r61 / r65.
 func _check_draw_no_resort() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]
@@ -221,6 +227,12 @@ func _check_draw_no_resort() -> void:
 
 
 ## 2. the add (ROUND 54): the flight alone first + one flat resort
+# SUPERSEDED (ROUND 60/65): this check group asserted the round-54
+# flight-first-then-resort order. ROUND 60's owner order changed it
+# ("drawing and arrangement and updating layout of hand cards in
+# PARALLEL in realtime at same time") and ROUND 65 moved the flow
+# behind the DUEL SEQUENCE CONTROLLER - the current contracts are
+# verified through the production path by r60 / r61 / r65.
 func _check_add_two_phase() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]
@@ -410,7 +422,11 @@ func _check_unselect_board_only() -> void:
                         "cards": cards, "unselect_cards": []})
         for _i in 4:
                 await get_tree().process_frame
-        _eq("unselect tribute: NO popup opened", popup.is_open(), false)
+        # ROUND 59: EVERY board-only release shows its compact BAR ("let all
+        # popups visible, even regular tribute summons") - the popup IS
+        # open by design; the glowing board cards remain the pick UI
+        _eq("unselect tribute: the compact BAR is open (round 59 rule)",
+                        popup.is_open(), true)
         _eq("unselect tribute: board glow active (selectable set)",
                         not view._selectable_keys.is_empty(), true)
         # cleanup
@@ -438,24 +454,35 @@ func _check_unselect_board_only() -> void:
 ## 8. the reveal: flip up, wait, flip back
 func _check_reveal() -> void:
         var state = scene.driver.state
-        # three cards in the FAR hand (hidden covers to the viewer)
+        # three cards in the FAR hand (hidden covers to the viewer) -
+        # ROUND 65: presented through the controller's queue (the only
+        # path to a view now), and the confirm carries the ROUND 51
+        # identity tags (a bare seq ref drifts on the far hand)
         var far_cards := []
         for i in 3:
                         var card = DuelState.Card.new()
                         card.code = 7902349
                         card.con = 1
                         card.loc = C.LOCATION_HAND
-                        card.seq = i
-                        card.pos = C.POS_FACEUP_ATTACK
+                        card.seq = (state.zones[1][C.LOCATION_HAND] as Array).size()
+                        card.pos = C.POS_FACEDOWN_ATTACK
                         (state.zones[1][C.LOCATION_HAND] as Array).append(card)
                         far_cards.append(card)
-        view.sync_from_events([])
-        for _i in 3:
+        scene.seq.enqueue_batch([{"id": C.MSG_DRAW, "player": 1,
+                        "cards": [{"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK},
+                                        {"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK},
+                                        {"code": 7902349, "pos": C.POS_FACEDOWN_ATTACK}],
+                        "_cards": far_cards}])
+        var drew_wait := 0.0
+        while drew_wait < 6.0 and (not scene._event_queue.is_empty() or scene.seq.is_busy()):
                 await get_tree().process_frame
-        scene._play_confirm_cards({"id": 31, "player": 0, "cards": [
-                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": 0},
-                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": 1},
-                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": 2}]})
+                drew_wait += get_process_delta_time()
+        await get_tree().create_timer(0.2).timeout
+        scene._play_confirm_cards({"id": C.MSG_CONFIRM_CARDS, "player": 0, "cards": [
+                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": far_cards[0].seq},
+                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": far_cards[1].seq},
+                        {"code": 7902349, "con": 1, "loc": C.LOCATION_HAND, "seq": far_cards[2].seq}],
+                        "_cards": far_cards.duplicate()})
         for _i in 25:
                 await get_tree().process_frame
         _eq("reveal: the timeline holds", scene._reveal_hold, true)

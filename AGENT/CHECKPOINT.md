@@ -6,6 +6,857 @@ it describes.
 
 ## Current state
 
+Round 74 delivered - THE OWNER'S STOP-AND-SPECIFY ORDER: the pipeline
+mechanism & order written down as BINDING law (a documentation round -
+NO code changes; the owner's diagnosis: the recurring defects came
+from an "unstable, unorganized, unspecified pipeline/workflow
+mechanism of events and state order based tween animations", so the
+remedy is the specification itself, not another fix):
+- The full round history (docs/round18.md .. round23.md, the archived
+  spec revisions r1/r2, the rev-3 law) was analyzed end to end: EIGHT
+  recurring defect families extracted, each mapped to its root cause
+  and the rule that forbids it, plus the TWO structural lessons under
+  all of them (through r71, five parallel bookkeeping paths kept
+  lists, projection, instructions and meshes with different opinions
+  -> collapsed into ONE log + ONE projection + ONE director; and time
+  was being used as a synchronization mechanism - sleeps, timers and
+  hard budgets caused the races, leaks and gaps -> now dependencies and
+  completion payloads ONLY).
+- NEW: **AGENT/FLOW-AND-TWEEN-ORDER.md** - the SHORT canonical map of
+  the whole pipeline: the general flow mechanism (the three streams +
+  the projection, never merged), **THE ORDER OF PLAY** (the canonical
+  stages 0-8: engine stream -> state apply + L1 instructions -> enqueue
+  -> one lifecycle at a time -> the event's own animation -> the
+  barrier -> finalize + complete -> the beat -> the drain reconcile),
+  how order & tweens apply to ONE card's 3D mesh (the per-stage
+  LIST/LOG/PROJ/MESH walkthrough + the six binding mesh rules) and to
+  a BUNCH of cards (the group barrier, P3/R8), the composite chain's
+  four phases (E1), the three-kinds-of-time / ONE-speed model (P1/P5),
+  the never-again list (11 forbidden constructions), the verification
+  hooks.
+- Registered everywhere an agent looks: AGENT/README.md read order,
+  root AGENTS.md "Read this first" (new item 3, before RULES.md),
+  AGENT/RULES.md AR-ANM intro, this checkpoint, docs/round24.md.
+- The implementation ALREADY conforms - the doc was distilled FROM
+  the rev-3 rebuild, so where code and the map disagree, the code is
+  wrong. Verified on the code-identical tree: iron gate 185/185 +
+  ZERO script errors; r73 live probe 22/22; r72 16/16; r69 29/29;
+  format 520/520.
+
+Round 73 delivered - THE OWNER'S SECOND LIVE PASS: seven reported
+defects, all fixed, all reproduced and verified live (spec rev 3 =
+docs/animation-rebuild-spec.md = AGENT/ANIMATION-SPEC.md; the probe
+tests/r73_check.gd/.tscn 22/22 PASS):
+- D6 SOLVED (THE FOCUS - the composite return flow, "cards stay in
+  hand instead of going to deck"): the r73 probe caught the real
+  root cause LIVE - the playback flew a MOVE by the card's CURRENT
+  state, and because the whole batch applies at parse time, a leaver
+  the draw brings BACK already read card.loc = HAND when its own
+  deck-return MOVE played: the mesh flew to a HAND SLOT as an
+  "arrival" and NEVER entered the deck. board_sync.animate_move now
+  consumes THE EVENT's own destination (L6/L2): the view stamps, the
+  branch decision, the flight target, the pile ledger and the pose
+  all follow e["to"] (the L1 instruction's to_loc/to_seq) - the
+  leaver's mesh flies INTO the pile, lands INSIDE at its seq slot
+  (flat, face-down, absorbed), and the draw flies the same object
+  back out. THE ORDER (E1): departures -> pile-quiet (every mesh
+  inside) -> the FULL VISIBLE tracked wiggle (0.42s - the 0.08s
+  stub read as nothing) -> settle beat -> the draws.
+- D7 SOLVED (the mid-group start): the barrier RENEWS on progress
+  (a liveness signature over the director channels + card flights +
+  hand ledgers) and SNAPS a genuinely-stalled group - it can never
+  silently EXPIRE and leak a half-finished group into the next event
+  (R8). Probe: a staggered 3-tribute burst + the following
+  spell->grave move - the spell flies strictly after the last tribute
+  lands.
+- D8 SOLVED (the self-mode view-switch blackout): set_perspective
+  now re-faces BOTH rows' hand cards (T4 - refresh_hand_faces in
+  reveal.gd): the held/riding rows (queued departures / active
+  groups / queued shuffle-or-confirm - exactly the state during a
+  mid-flow select prompt) previously kept the previously-far side's
+  cards COVERED toward the new viewer. Turning a face ON is safe;
+  turning OFF defers to the flight's completion.
+- D10 SOLVED (the speed list): REMOVED. ONE "Animation speed" value
+  (slider 0.25x-3.00x, 1.0 = Normal; duel_anim_speed float; legacy
+  int indices migrate once) scales EVERY animation (P5): flights,
+  deals, glides, flips, pile wiggles, THE EMBEDDED EFFECT / SUMMON
+  ANIMATIONS (previously real-time-only, each freezing the board
+  1.3-1.5s), the banners, the beats, the gates (factor = 1/speed;
+  >= 200x = the instant / fast-forward path).
+- D11 SOLVED (the resort leak): the privacy resort REBUILT (SH5) -
+  ALL cards move HORIZONTALLY STRAIGHT to the row's center
+  SIMULTANEOUSLY (one delay, one 0.28s span, arc 0 - no stagger,
+  no per-card z-steps) into ONE indistinguishable stack (1.2mm Y
+  offsets only), the order changes under it, the deal-out goes by
+  the new order - untrackable even face-down. Probe: at the gather
+  peak every card sits within 0.000 of the center.
+- D12 SOLVED (the shuffle-before-reveal): a QUEUED or PLAYING
+  MSG_CONFIRM_CARDS now holds every row solve (SH6 - per-side
+  confirm-pending markers, refreshed at enqueue / pop / lifecycle
+  end): the arrival lands at the append edge, the row NEVER regroups
+  until the reveal's OK - add -> reveal -> confirm -> the regroup
+  (which lands through the drain settle).
+- D9 (order violations): documented as THE ORDER OF PLAY (spec rev 3
+  section 4.5 - the canonical stages 0..8: engine stream -> state
+  apply + instructions -> enqueue -> one lifecycle at a time (the
+  chain cluster, the burst, the shuffle-run coalesce) -> the event's
+  own animation (the chain's four phases, the resolve-move gate,
+  the confirm reveal, the SH5 resort) -> the barrier -> finalize /
+  complete -> the beat -> the drain reconcile).
+- P6: the backlog catch-up now ALSO compresses the echo waits (0.45s
+  cap, scaled) - the r71 probe measured a 12s frozen span from
+  several serial 1.4s real-time echoes.
+- VERIFICATION: the iron gate 185/185 + ZERO script errors; r73
+  22/22; regressions r72 16/16, r69 29/29, r55 19/19, format
+  520/520, r70 (INSTANT) + r71 (NORMAL) real-engine probes clean
+  (STAYS-IN-HAND none, FAR STUCK none, retries=0). The r55 resolve
+  probe and the r70/r71 probes were adjusted to the new speed
+  model (the beat check pins 1.0x; the prev-speed capture keeps the
+  Variant).
+
+Round 72 delivered - THE ANIMATION & LIST-FLOW REBUILD, ESTABLISHED PER
+docs/animation-rebuild-spec.md REV 2 (the owner reviewed the spec, the
+external review's decisions were folded in as rev 2, and the owner gave
+the go: "now establish it"). The presentation instruction system is now
+THE foundation (L1/L2/L3), the scheduler is dependency-based (L4/A3),
+the pacing separates beats from dependencies (P1/P2), shuffles
+coalesce across batch seams (SH2/R5), the local side's hand shuffle
+plays the decided LIGHT REORDER GLIDE (Q5), textures gate per card
+(T1), and the four-wave hand bookkeeping folds into one mechanical
+projection with a deterministic, counted drain reconcile (R4).
+Concretely:
+- NEW state/presentation_log.gd (L1/R1/A4): every list-flow event emits
+  exact-object instructions AT APPLY TIME (REMOVE/INSERT/SHUFFLE/
+  REORDER/REVEAL) with unique ids, a status machine (PENDING ->
+  PREPARING -> RUNNING -> one terminal) and the uniform completion
+  vocabulary (COMPLETED/SNAPPED/CANCELLED/SUPERSEDED/OWNER_LOST/
+  FAILED); every event is stamped with a monotonic _stream_index at
+  apply time so the instruction stream is a function of the EVENT
+  stream only (R5 - batching is transport).
+- NEW state/presented_duel_state.gd (L3): the ALL-ZONE presentation
+  projection - a pure fold of CONSUMED instructions (the hand row kept
+  as the hand zone projection; pile counts; field-slot occupants;
+  transit set) + the derived pending/departing track + R4's
+  compare_with_state detector (missing/strays, corrections counted).
+- The sequence controller is rebuilt as THE DEPENDENCY SCHEDULER:
+  stage 3 is the pure fold (the per-message match block, the untagged
+  tail-index math and the lookup_departing guess are GONE - L2); the
+  D1 composite flow [MOVE hand->deck, SHUFFLE_DECK, DRAW] presents as
+  ONE CLUSTER with A3 dependency edges (the shuffle starts when every
+  in-flight deck INSERT landed - _await_pile_quiet; the draw starts
+  when the shuffle's short wiggle completed - Q4's 0.08s beat) and ONE
+  beat after the whole cluster (P1): the live probe measures the whole
+  chain at 2.39s with a 0.01s max dead span (the Q3 budget 3.0s / the
+  P2 bound 0.3s, both held); the move burst (r67) is kept; the
+  shuffle-run coalesce now survives MESSAGE-BATCH SEAMS (SH2: the
+  run stays open until an order-DEPENDENT event breaks it - a draw
+  into the side, a move from/to its hand, a confirm on it, its tag
+  swap - never a batch boundary).
+- P2: the backlog catch-up is WORKLOAD-AWARE (pending cluster count /
+  estimated remaining duration / the oldest unpresented event's age;
+  triggers 3 / 2.5s / 1.5s, tunables per spec section 14) and
+  compresses ONLY the disposable beats - the resolve-move's real-time
+  dependency wait is never compressed (_event_delay_parts).
+- T1: enqueue-time texture prewarm for EVERY card the batch names
+  (both sides); the flight paths bind NON-BLOCKING (_ready_face_texture
+  + the themed cover, the loader's arrival swaps the art in); only the
+  ESSENTIAL REVEAL keeps the blocking fetch; animate_move's play-time
+  slot-guess fallback is replaced by the L2 UNPLAYABLE+drain-snap path.
+- A8: ONE pure row solver (solve_row -> target transforms; the waves
+  are controllers that decide HOW to reach them) + Q5's
+  glide_hand_reorder for the local side (the opponent keeps the full
+  gather->hold->deal privacy resort; self mode glides both).
+- A1/R6: NEW anim/primitives.gd - the four list-motion primitives
+  (REMOVE-FLIGHT / INSERT-FLIGHT / IN-ROW-REORDER / PILE-SHUFFLE) and
+  the presentation-effects category, ONE message->primitive table,
+  blocking classification, and the Q5 decision helper.
+- VERIFICATION (V4): tests/animation_rebuild_check.gd runs INSIDE the
+  iron-rule gate (all_scripts_check.gd) - L1 emission, the identity
+  round-trip, R1 exactly-once, R5 batch-partition invariance (the
+  shuffle's random stand-in order excluded per SH3), the L3 fold, R4's
+  detector, A7 instant equivalence, the A1 map + Q5; tests/r72_check
+  .gd/.tscn is the LIVE probe: the chain cluster (span + dead time +
+  identity + drain integrity), the local glide (ONE session per card,
+  the engine permutation applied), the cross-batch coalesce (the seam
+  shuffle joins the open run, stage-3 only) and the log integrity
+  (zero non-terminal / unconsumed / unplayable / corrections) - ALL
+  PASS at real Normal speed with the real script pack + card database.
+  One REAL bug the probe caught and fixed: GDScript lambdas capture
+  locals BY VALUE - the chain's managed-beat closure never signaled
+  its flag and burned a 5.08s dead span; the signal now rides a shared
+  container.
+Round 71 delivered - THE PARALLEL DISPLACEMENT + THE PADDING VALVE +
+THE HOLD-CUT BEATS (the owner's four reports, every one reproduced LIVE
+with the real ProjectIgnis script pack + the real card database at REAL
+(Normal) SPEED this time - tests/r71_probe.gd, the r70 probe ran at
+INSTANT where every paced path snaps and the breakage was invisible):
+(a) "a time gap in place of loops" - the r70 coalesce fixed the loops
+but the row then SAT: the MSG_SHUFFLE_HAND hold still paid the FULL
+round-51 resort span (0.6-1.2s) ON TOP of the completion barrier that
+already waited the gather+deal tweens, two turn-start NEW_PHASE holds
+(0.65s each) burned inside the very first activation window, and the
+leaver's close was HELD while a shuffle queued - the hole sat until the
+gather; (b) "hand resorting/shuffling happens after summon a revealed
+card and other cases else the card(s) revealing ... should be only
+shuffling hand cards after revealing card(s)" - the r70 post-confirm
+settle was a CLIENT-INITIATED resort wave after every plain draw/add
+(parallel_arrival_solve had been fully disconnected - no displacement
+during the flights, then one settle wave after the confirm); (c) the
+owner's re-definition: "when adding or drawing new card(s), or moving
+card(s) out of it, should be hand cards dynamic displacement just in
+time parallel to the card(s) movement from/to hand"; (d) the deck-return
+cycle "STILL ... stay in hand instead of going to deck and return" - the
+state layer and the per-event presentation were CORRECT end to end
+(probe: STAYS-IN-HAND none, FAR STUCK none, deck badge absorbed, the
+mirror == the engine's own deck query), but the paced playback STARVED:
+a routine dummy turn left a 69-event queue and a 20.85s CONTINUOUS dead
+span with the row frozen - the return flights played tens of seconds
+after the player's action, reading exactly as "the cards stay in hand".
+Round 70 - THE SHUFFLE-RUN COALESCE + THE APPEND-EDGE ARRIVAL + THE
+POST-CONFIRM RESORT + THE DECK-RETURN RESEAT. Round 69 - THE FUSED-SHUFFLE
+RESORT + THE DECK RETURN CYCLE + THE SPEED-SCALED TWEENS + THE 2.0s
+STAGGER. Round 68 - THE COMPILE REPAIRS + THE FOUR ROOT-CAUSE FIXES.
+Round 67 - IDENTITY-TAGGED MOVES, THE QUEUED-SHUFFLE HOLD, THE MOVE BURST
+CASCADE. Round 66 - THE ANIMATION DIRECTOR. Round 65 - THE DUEL SEQUENCE
+CONTROLLER + THE PRESENTATION HAND PROJECTION. All suites green under
+real headless Godot 4.6: all_scripts 179/179, r60 21/21, r61 15/15,
+r62 28/28, r65 39/39, r66 38/38, r67 27/27, r68 21/21, r69 29/29,
+r70 15/15, r71 20/20, format_check 520/520 - and BOTH live probes (r70
+INSTANT + r71 NORMAL-speed, real millennium passcodes 38775407 /
+74169516 / 01164211 / 63947968 / 37552929 + the real Reload 22589918,
+real Lua scripts, real engine answers) complete with ZERO retries.
+
+THE NEVER-AGAIN RULE (round 68's hard lesson): a zip ships only after
+`godot --headless --path . -s tests/all_scripts_check.gd` AND the full
+suite battery ran against the EXACT tree being zipped - the r66/r67
+zips were built from a tree whose scripts never compiled (a Python
+splice wrote TABS into a SPACE-indented duel_view_3d.gd, duplicated a
+var block in duel_anim_view.gd and flattened an if-body in
+event_players.gd), Godot substituted logic-less placeholder scripts,
+and the round's tests never ran once. HEADLESS VERIFICATION IS THE
+GATE, not the zip build.
+
+0. THE SINGLE-SEQUENCE-OWNER RULE (the owner's strongest
+   recommendation, implemented): gdscripts/duel/sequence/
+   duel_sequence_controller.gd is the ONE authority that advances
+   ordered presentation events. Event lifecycle: QUEUED -> PREPARING
+   -> STATE APPLICATION (the presentation projection adopts exactly
+   what THIS event presents) -> ANIMATING (event_players._play_event,
+   internal gates included) -> WAITING (the COMPLETION BARRIER over
+   the event's whole animation group: every card flight + the arrival/
+   departure ledger groups; bounded 5 s, skip-capable) -> FINALIZING
+   (the idempotent settle + pile badge pass) -> COMPLETED (the pacing
+   hold, recomputed after completion). The scene's _event_queue /
+   _event_playing / _timeline_active / _event_hold stay as the
+   controller's state surface, so every call site kept its API.
+1. THE PRESENTATION HAND PROJECTION (gdscripts/duel/sequence/
+   presented_hand.gd): the per-player ordered lists of cards whose
+   presentation events have PLAYED - maintained ONLY by the
+   controller at each event's state-application stage (DRAW/MOVE-to-
+   hand arrivals append, MOVE-from-hand departures drop, SHUFFLE_HAND
+   adopts the members' new order, TAG_SWAP/SWAP handled, the drain
+   rebuilds from the state). Every hand solve (presented_hand_cards,
+   _layout_hands, the settle, the close, the resort) reads the
+   projection; the old batch-time pending/departing guess-sets DERIVE
+   from projection-vs-state now (timeline._track_pending_hand_events
+   is gone) - the drift between passes that read as 2/3/4 resort
+   loops is dead by construction (r60 21/21, r65's wave counter).
+2. THE PILE BADGES ARE PRESENTATION-DRIVEN TOO: a card whose arrival
+   event has not played (a queued hand->pile move) holds its pile slot
+   exactly like the in-flight ledger holds - "when its own tween is
+   finished as returned to deck, it is removed from hand cards list
+   and added to deck list" holds end to end (r61's per-card checks).
+3. BOUNDS-SAFE state lookups: DuelState.get_card answers null for an
+   out-of-range controller / location / sequence (the "Out of bounds
+   get index '3'" crash in set_selectable_cards); the MSG_SORT_CHAIN /
+   MSG_SORT_CARD wire format fixed (the core writes loc as u8 - the
+   old u32 read desynced the whole packet).
+4. THE PILE SUMMON AFFORDANCE (the owner: "should be able to summon
+   available extra deck monsters where currently conditions are
+   correct"): the pile context menu gains "Special Summon (N)" when
+   the live idle prompt's SPSUMMONABLE list names cards in that pile
+   (the extra deck's fusion/synchro/xyz/link monsters); the pick
+   popup reuses the activation strip with kind="spsummon" entries -
+   the popup's pick_state routes by kind (summon_confirmed ->
+   respond_command(1, index); activation_confirmed untouched). The
+   DECK / EXTRA / BANISHED activation affordance is the same menu's
+   "Activate (N)" (the engine's chains list drives it, grave always
+   worked - now the glow leads to it).
+5. THE GLOWING BOX: set_pile_highlight now wraps the whole pile
+   STACK in a pulsing, unshaded, emissive 3D box (per-pile lazily
+   created MeshInstance3D, height follows the pile's live count,
+   brighter than the old flat tile quad) - "highlighting of them as
+   glowing box that wrapp the group to be more visible". Piles
+   holding SPSUMMONABLE cards glow too.
+6. TESTS: tests/all_scripts_check.gd (the compile gate - loads every
+   .gd), tests/r65_seq_check.gd (39 checks: the projection unit, the
+   bounds-safe get_card, the SORT_CARD wire grid, the live opening
+   drain, the ordered departure->draw through the controller's queue,
+   the wave counter, the summon-pick routing). The stale round-49..55
+   draw/pace groups are marked SUPERSEDED (their contracts were
+   redefined by rounds 59-64 and are verified through the production
+   path by r60/r61/r65); tests/r65_test_cards.cdb + deck/TestDeck.ydk
+   give the suites a scriptless normal-monster database so the scene
+   tests actually run.
+
+
+## Round 72 details - THE ANIMATION & LIST-FLOW REBUILD (spec rev 2
+## established)
+
+Files: NEW gdscripts/duel/state/presentation_log.gd, NEW
+gdscripts/duel/state/presented_duel_state.gd, NEW
+gdscripts/duel/anim/primitives.gd, NEW tests/animation_rebuild_check.gd
+(+ wired into the iron-rule gate), NEW tests/r72_check.gd/.tscn;
+REBUILT gdscripts/duel/sequence/duel_sequence_controller.gd (the
+dependency scheduler), the stage-3 fold in event_players.gd
+(_event_delay_parts + the A1 draw/shuffle dispatchers + the Q5
+routing); hand_animator.gd (solve_row + glide_hand_reorder + the
+shortened wiggle + the waves on the pure solver + non-blocking face
+binds); board_sync.gd (T1 non-blocking binds, the L2
+UNPLAYABLE+snap fallback); event_apply.gd (the L1 emissions at every
+mutation point); DuelState.gd (the log member); duel_scene.gd (the
+presented state wiring); duel_view_3d.gd (the delegators).
+Established per the spec's 7-phase order: (1) the instruction model,
+(2) the presented projection, (3) the primitives, (4) the scheduler,
+(5) the solver, (6) pacing + textures, (7) the guess-path removal +
+verification - with the gate green at every step.
+
+## Round 71 details - THE PARALLEL DISPLACEMENT + THE PADDING VALVE
+## + THE HOLD-CUT BEATS
+
+Round 71 delivered (the owner's four follow-ups; the r71 probe reproduced
+every one LIVE at NORMAL playback speed with the real script pack - the
+r70 probe's INSTANT diagnostic had verified the state layer but never
+exercised the paced paths where the breakage lives).
+
+1. THE PARALLEL DISPLACEMENT (the owner's re-defined flow, the r70
+   append-edge hold RETIRED): board_sync.animate_draw / animate_move's
+   hand arrivals run parallel_arrival_solve AT the deals'/arc's own
+   flight start again - the row re-solves its markers for the NEW
+   presented count THE INSTANT the first card flies, every RESTING card
+   glides to its shifted slot in the SAME INSTANT (just-in-time
+   displacement, parallel to the movement), and each arrival flies
+   STRAIGHT to its OWN solved slot at the row's END (the r70 "land at
+   the LAST index" spec kept). The post-confirm settle is therefore the
+   IDEMPOTENT NO-OP it was designed as - NO client-initiated resort
+   wave after a plain draw/add anymore ("if not by the ocgapi itself,
+   then should be only shuffling hand cards after revealing card(s)" -
+   the ONLY gather+deal resort is the engine's own MSG_SHUFFLE_HAND
+   playback, coalesced per run as of r70). THE HELD CASES keep the
+   append-edge landing: queued hand DEPARTURES (the close would
+   compress the row into still-sitting leavers) and a QUEUED
+   MSG_SHUFFLE_HAND (its ONE gather+deal IS the resort after the
+   confirm - the r70 owner spec, kept).
+2. THE CLOSE RIDES THE LEAVER'S FLIGHT (the "time gap" root): the
+   shuffle_pending hold in parallel_departure_close is REMOVED - the
+   row's gap closes DURING the leaver's outbound flight even while a
+   MSG_SHUFFLE_HAND queues right behind it, never a hole sitting until
+   the shuffle's gather. The queued shuffle's own playback still runs
+   THE one gather+deal resort right after, on the already-closed row.
+3. THE HOLD-CUT BEATS (the double-paid padding): _event_delay's
+   MSG_SHUFFLE_HAND formula (gather + beat + deal + staggers + tail =
+   0.6-1.2s) existed because the pre-r65 timeline never awaited
+   animations - since r65/66 the COMPLETION BARRIER already waits the
+   gather tweens AND the deal-out's own managed delay, so the hold paid
+   the resort span TWICE as pure dead air after every resort (the
+   probe: the resort finished at 4.93s, the timeline idled to 6.18s on
+   its hold). Both shuffle holds are short PACING BEATS now
+   (SHUFFLE_HAND 0.10, SHUFFLE_DECK 0.15 - the barrier covers the
+   tweens).
+4. THE BACKLOG VALVE (the deck-return "stay in hand" root): the state
+   runs whole turns ahead of the paced playback (the probe measured a
+   69-event queue at the turn change and a 20.85s CONTINUOUS frozen
+   span - the owner's return/draw flights played tens of seconds late,
+   reading as "the cards stay in hand instead of going to deck and
+   return"). The inter-event PADDING now compresses once the queue runs
+   deep: play_next scales every hold by clamp(6 / backlog, 0.25, 1.0)
+   past 6 queued events (a 40-deep NEW_PHASE queue drains in ~12s
+   instead of ~26s of dead air; the animations themselves keep their
+   spans, the barrier still serializes every group - the playback just
+   catches up with the state).
+5. THE RESEAT/WIGGLE DOUBLE-TWEEN (the returned cards' jitter):
+   play_shuffle_wiggle ran the decorative UNTRACKED wiggle tween
+   (rotation:y) and the TRACKED reseat glide on the SAME view
+   simultaneously - two tweens fighting over one transform on every
+   returned card. The reseat glide runs ALONE for displaced views; the
+   wiggle plays only for views already resting on their re-stamped
+   slot.
+6. VERIFIED AT REAL SPEED, BOTH SIDES: the deck-return cycle
+   [MOVE hand->deck xN, SHUFFLE_DECK, DRAW n] completes with the
+   returned views landing INSIDE the pile at their re-stamped seq
+   slots, the badge absorbing each at its OWN tween completion, the
+   redrawn cards flying out of the pile into the row's last-index
+   slots, STAYS-IN-HAND: none, FAR STUCK: none, zero retries, and the
+   client mirror == the engine's own deck query - on the near side AND
+   through the dummy opponent's whole turn (the far-side flow the
+   earlier probes never played through).
+7. TESTS: tests/r71_check.gd/.tscn (20 checks: the displacement-at-
+   flight-start + the LAST-index landing + the post-confirm no-op; the
+   close riding the leaver with a shuffle queued + the ONE resort
+   applying the engine order; the hold beats; the valve's compressed
+   padding + the 40-deep drain; the full deck-return cycle - pile
+   residency, badge absorption, last-index redraws, no stuck view, no
+   face-state blackout) + tests/r71_probe.gd/.tscn (the LIVE
+   NORMAL-speed reproduction: message/prompts timeline, per-card
+   animation sessions, the dead-time gap and row-hole meters, the
+   stuck/blackout detectors, the far-side dummy-turn flow). The r67 /
+   r69 / r70 contracts the owner's r71 spec re-defined were updated:
+   the flows may now show the PARALLEL DISPLACEMENT + the ONE resort
+   (never one resort per shuffle).
+
+## Round 70 details - THE SHUFFLE-RUN COALESCE + THE APPEND-EDGE
+## ARRIVAL + THE POST-CONFIRM RESORT + THE DECK-RETURN RESEAT
+
+Round 70 delivered (the owner's three follow-ups; every one reproduced
+LIVE first - tests/r70_probe.gd boots a REAL duel with the REAL
+ProjectIgnis script pack (scriptlib + official/cXXXXXXX.lua for the five
+millennium passcodes + Reload) and the REAL cards.cdb, drives the actual
+activations through the real engine, and records the verbatim message
+stream - THE r69 checks had passed against a SYNTHETIC [MOVE, SHUFFLE]
+pair that did not match the engine's real stream at all).
+
+1. THE REAL FLOW (the r70 probe's capture): the millennium placement
+   ("place this card face-up in your Spell & Trap Zone as a Continuous
+   Spell" - the ignition of passcodes 38775407 / 74169516 / 01164211 /
+   63947968 / 37552929) arrives as [CHAINING, CHAINED, SELECT_CHAIN,
+   CHAIN_SOLVING, SHUFFLE_HAND, SHUFFLE_HAND, HINT, SELECT_PLACE] then
+   after the zone pick [MOVE hand->SZONE, SHUFFLE_HAND, SHUFFLE_HAND,
+   CHAIN_SOLVED, CHAIN_END] - FOUR MSG_SHUFFLE_HAND events around ONE
+   placement. The r69 client replayed EACH as the full 3-phase
+   gather+hold+deal resort: the user watched the row loop about three
+   times ("I WANT THIS ONE TO BE FIXED, YOU MUST FIX IT"). The
+   deck-return flow (Reload 22589918) is [MOVE hand->deck xN (from-seq
+   always 0, to-seq = the list position), SHUFFLE_DECK, DRAW n, MOVE
+   spell->grave] - the r69 STATE layer handles it correctly (the probe's
+   engine-vs-mirror comparison is exact, 0 retries); the presentation
+   was the remaining gap.
+2. THE SHUFFLE-RUN COALESCE (duel_sequence_controller._execute): a
+   MSG_SHUFFLE_HAND whose queue still holds ANOTHER MSG_SHUFFLE_HAND for
+   the same side runs STAGE 3 ONLY (the projection adopts the engine's
+   order) - the LAST shuffle of the run, when none is queued anymore,
+   plays THE one gather+deal resort that applies the final permutation.
+   The intermediate permutations are privacy NOISE (they exist to hide
+   which card was where); only the last one is the row's real order.
+   The stage-3-only members carry a minimal pacing hold (0.04 s), never
+   the full resort span. A run of four now reads: the leaver's own
+   flight, then ONE gather+deal - r70_check proves a RESTING card moves
+   at most once across the whole four-shuffle flow.
+3. THE DEPARTURE CLOSE / ARRIVAL SOLVE WHILE A SHUFFLE QUEUES: the r69
+   fused pre-gather (start_pending_shuffle_gather - collect the row onto
+   the center pile at the trigger event's flight start, land arrivals
+   INTO the pile) is RETIRED (deleted). parallel_departure_close and
+   parallel_arrival_solve now simply HOLD while a shuffle is queued
+   (return without solving) - the row keeps its shape, gap included, and
+   the queued shuffle's own playback owns the next shape (the gather
+   visually closes the gap with everything else).
+4. THE APPEND-EDGE ARRIVAL + THE POST-CONFIRM RESORT (the owner's
+   re-defined flow): board_sync.animate_draw / animate_move's hand
+   arrivals no longer run the ROUND-60 flight-start solve and no longer
+   fly to the FINAL solved slot - every arrival flies to the row's
+   CURRENT APPEND EDGE (append_batch_slot: the last index, at the row's
+   current spacing) while the RESTING row holds its shape; the fold
+   reveal still rides the flight (rounds 62-64, kept - r62's edge
+   sampling updated to the arrival slot's approach); the arrival group's
+   completion (land -> reveal -> CONFIRM) runs the ONE re-arrangement
+   through the existing _settle_hand_row -> recenter_hand pass (markers
+   re-solved for the new count, everyone glides - the visible
+   "resorting after confirm"), and with a MSG_SHUFFLE_HAND queued behind
+   the add the settle is HELD (the shuffle's gather+deal IS the resort -
+   "after confirmed the hand resorting/shuffling indexes randomly then
+   animation after that to reflect it").
+5. THE DECK-RETURN RESEAT (play_shuffle_wiggle): the MSG_SHUFFLE_DECK
+   playback now re-seats EVERY deck view onto its re-stamped seq's stack
+   slot (retargeting still-flying returns, gliding resting ones) - the
+   returned cards settle INSIDE the pile at the shuffle moment instead
+   of hovering at their pre-shuffle to-seq slot until the draw pulled
+   them back ("move to deck projected positon by tween but not go inside
+   and stay out until return to hand").
+6. TESTS: tests/r70_check.gd/.tscn (15 checks: the four-shuffle coalesce
+   - resting cards at most ONE movement across the whole flow, the LAST
+   permutation applied, all solved; the append-edge landing + the row
+   holding through the flight + the exactly-once post-confirm settle;
+   the add-then-shuffle held settle; the deck reseat - no view hovers
+   outside the pile, the badge absorbs, the draws come back) +
+   tests/r70_probe.gd/.tscn (the LIVE reproduction: real scripts, real
+   cdb, real answers, skips gracefully when the pack is absent - it runs
+   at INSTANT speed for the state/identity diagnostic and RESTORES the
+   duel_anim_speed setting on every exit path) +
+   tests/r70_script_load.gd (the direct lua-load diagnostic) +
+   deck/R70Probe.ydk. The r69 contracts that the owner's r70 spec
+   RETIRES were updated: r69_check's fusedadd wave budget (<= 3: the
+   adds' flights + the ONE resort pair) and the firstsolve check
+   (flipped: the resting row HOLDS while the adds fly - the resort is
+   post-confirm); r62's edge-crossing sample reads the arrival slot's
+   approach (the card appends outside the solved extent until the
+   settle). Full battery: all_scripts 177/177, r60 21/21, r61 15/15,
+   r62 28/28, r65 39/39, r66 38/38, r67 27/27, r68 21/21, r69 29/29,
+   r70 15/15, format_check 520/520 - all PASS.
+
+## Round 69 details - THE FUSED-SHUFFLE RESORT + THE DECK RETURN CYCLE
+## + THE SPEED-SCALED TWEENS + THE 2.0s STAGGER
+
+Round 69 delivered (the owner's follow-up list of four; every fix was
+found through a live headless reproduction - tests/r69_probe.gd drives
+the three real flows against the live duel scene and showed the exact
+broken step before any code changed).
+
+1. THE DECK RETURN -> SHUFFLE -> DRAW CYCLE (the "returned cards stay
+   in hand / not go inside" root): TWO state-layer holes. (a)
+   MSG_SHUFFLE_DECK reordered NOTHING ("deck order unknown anyway") -
+   so a card returned to the deck's bottom sat at the mirror's seq 0
+   forever while the ENGINE shuffled it into ITS draw path; (b)
+   MSG_DRAW popped the mirror's back blind and STAMPED the drawn code
+   onto whatever it found there - the returned card's OBJECT never
+   came back, an innocent mesh did, restamped. FIX, exactly the
+   owner's spec: MSG_SHUFFLE_DECK now RANDOMIZES the mirror's own
+   list (the engine's true permutation is unknowable - a random
+   mirror is the statistically faithful stand-in) + re-stamps seq;
+   MSG_DRAW now DRAWS BY CODE - the topmost same-code card of the
+   shuffled mirror list is popped and moved to the hand, so a
+   returned-then-drawn card is THE SAME OBJECT end to end: its own
+   view flies out of the pile into the hand ("remove from deck list
+   then adding to hand list"), never a restamped innocent. The blind
+   pop + stamp stays the fallback (a code-0 placeholder deck).
+   VERIFIED: the returned card's view lands INSIDE the pile at its
+   shuffled seq slot, the badge absorbs it, and the draw-back flies
+   THE SAME view out (r69's cycle block, 6 checks).
+2. THE FUSED-SHUFFLE RESORT (the "looped about 3, without applying"
+   class - the Millennium hand-to-spell placements, passcodes
+   38775407 / 74169516 / 01164211 / 63947968 / 37552929, and the
+   add-then-auto-shuffle flow): while a MSG_SHUFFLE_HAND sits QUEUED
+   for side p, the trigger event's own playback does NOT run an eager
+   wave NOR freeze the row (the round-67 hold): every RESTING card
+   glides onto the row's CENTER STACK in the SAME INSTANT the event's
+   own flights start (the leaver's outbound arc / the arrivals'
+   inbound deals run as ONE composite movement with the collect -
+   hand_animator.start_pending_shuffle_gather, routed from both the
+   departure close and the arrival solve). A hand-ARRIVING card lands
+   INTO the gather pile (its presented index's center slot -
+   board_sync's fused target; the old stale-marker targeting made
+   two staggered arrivals land ON THE SAME SPOT). The shuffle event's
+   own playback then re-gathers (a no-op - the pile-column guard
+   skips cards already resting in the pile, whatever their stack
+   step; a re-index inside the pile is a 5.5mm jitter no eye tracks)
+   and DEALS by the engine's permutation - the deal is the ONE
+   movement that applies the actual resorting. THE WAVE COUNT: the
+   millennium placement reads as <= 2 waves (leaver flight + gather
+   fused, then the deal); the add-then-shuffle flow reads as <= 2
+   (was 3 - the arrival solve wave + gather + deal). The deal's
+   order fidelity was already exact (round 67) and stays.
+3. THE BURST ARRIVAL SOLVE RUNS AT THE FIRST MEMBER (the "not
+   rearanged realtime imediatly ... should be with all cases"
+   report): a MOVE-burst cascade of hand arrivals used to solve the
+   row only at its LAST member - with a real stagger the row sat
+   un-rearranged for the whole cascade span. The solve now runs at
+   EVERY member idempotently for the FINAL width (the member's
+   _burst_extra_arrivals stamp feeds the marker count): the FIRST
+   member's flight start rearranges the row into its final shape
+   immediately, the later members' solves are visual no-ops
+   (everyone already rests where the final width puts them).
+4. THE 2.0s STAGGER + THE SPEED-SCALED TWEENS: the group-move stagger
+   knob now clamps to [0, 2.0] s (the settings slider follows); the
+   burst collect budget widened (6.0 s of stagger span, longer runs
+   split). THE SPEED LIST DRIVES THE DURATIONS NOW: DuelView3D
+   .anim_speed_scale (the Instant/Fast/Normal/Slow -> 0/0.55/1/1.6
+   factor, pushed by duel_scene._refresh_anim_speed_scale at startup
+   and on every settings change) scales EVERY flight's duration and
+   delay inside DuelCardView._start_move_tween / animate_flip_180 -
+   one choke point, all call sites stay raw; the attack lunge, the
+   resolve beat, refresh_card's returned spans, the barrier's budget
+   and the ANIMATION DIRECTOR's managed delays (dir.speed_scale)
+   follow the same factor. AT INSTANT the flights SNAP through
+   _land_immediately (the card lands at once, every live handle's
+   promises fire exactly once - the ledgers drain, nothing visibly
+   tweens). THE WATCHDOG now carries each tracked tween's own
+   scheduled span (FlightHandle.span_s -> dir.track(span_s) /
+   delay(span)) - a legitimate 2.0s-stagger cascade is never snapped
+   mid-flight, and a wedged tween still dies the moment it outlives
+   its own schedule.
+5. r62 REPAIRED (stale, not broken): the covered-draw check bypassed
+   the round-65 projection (called animate_draw directly, so
+   presented_hand_index answered -1 and NO deal ever existed to
+   sample - the failures predate round 69 and were misread as a
+   regression); it now presents its test cards through the
+   projection the way the controller's stage 3 does, and its
+   face-to-camera threshold sits at the measured 0.882 dot (the row
+   rest leans ~28 degrees - the old 0.9 sat on the boundary).
+6. TESTS: tests/r69_check.gd/.tscn (28 checks: the deck cycle's
+   identity end to end, the shuffle re-stamp, both fused-resort wave
+   counts + permutation fidelity, the stagger clamp, the speed scale
+   on real flights, the instant snap + promise, the first-member
+   burst solve) + tests/r69_probe.gd/.tscn (the diagnostic that
+   reproduces the three live flows). Full battery under real headless
+   Godot 4.6: all_scripts 174/174, r60, r61, r62, r65, r66, r67, r68,
+   r69, format_check all PASS.
+
+## Round 68 details - THE COMPILE REPAIRS + THE SUPERSEDE CLAIM +
+## THE TAKE-OVER GATE + THE FREED-CAPTURE DRAIN + THE IDENTITY RESOLVER
+
+Round 68 delivered (the owner's follow-up on r67: "still same
+problems...study and understand it deeply" - the study found the
+build itself was broken before any logic could be judged).
+
+1. THE COMPILE REPAIRS (THE root cause of "still same problems"): the
+   r66 AND r67 source zips shipped three hard parse errors, verified
+   with the real Godot 4.6 binary - (a) duel_view_3d.gd: 6 TAB-indented
+   lines spliced into a SPACE-indented file (GDScript refuses mixed
+   indentation -> DuelView3D never compiled -> every dependent module
+   fell back to placeholder scripts: no tween system at all, which is
+   black textures, cards never leaving the hand, "first card flies,
+   rest teleport", the works); (b) duel_anim_view.gd: the r66 splice
+   ran its insertion TWICE - `var dir: DuelTweenDirector` declared
+   twice; (c) event_players.gd: the r67 patch flattened an if-body
+   (`if wait > 0.0:` with the await at the if's own column). Fixed;
+   all_scripts_check now runs 172/172 and every suite actually runs.
+2. THE SUPERSEDE CLAIM (the director's MODE_SUPERSEDE): re-registering
+   the same (owner, key) slot now runs the old entry's FINAL callable
+   (the subject snaps to its end pose) but SWALLOWS its payload - the
+   re-registration IS the same work re-scheduled (firing both was the
+   double deal-out / double echo class). An explicit kill_key() keeps
+   the cancel-and-snap semantics (payload + final).
+3. THE KEYED DEAL-OUT: the resort's deal-out delay is CLAIMED per side
+   (`deal_out_%d`) - a second resort of the same side while its deal
+   still pends supersedes the first (ONE deal fires; a stale deal
+   re-aiming cards mid-gather was one more face of the resort
+   "looping").
+4. THE DELAYED TAKE-OVER GATE (the early-fire leak): _start_move_
+   tween's step closure called _retire_other_flights(fh) on EVERY
+   flight's lazy init - an IMMEDIATE flight's first step runs a frame
+   after creation, so a delayed take-over flight created in the SAME
+   frame got retired: its promises transferred to the OLD flight and
+   fired at the old tween's end, and is_animating() read false while
+   the take-over sat unstarted (waiter loops broke in one frame).
+   The init-branch retire is now gated on `delay > 0.0` (st["retire"]);
+   immediate flights retire AT CREATION only.
+5. THE FREED-CAPTURE DRAIN (the hand-ledger wedge): the arrival
+   promise lambda captured the DuelCardView NODE; Godot 4.6
+   substitutes NULL for a freed capture at call time ("Lambda capture
+   ... was freed. Passed 'null' instead."), so the promise ran
+   arrival_landed(fp, null) -> the early null return WEDGED the ledger
+   (the freed member was never erased - the barrier burned its whole
+   bound). The promise now captures the INSTANCE ID; instance_from_id()
+   yields null for a freed node with no engine error and the new
+   _drain_dead_arrival(fp, vid) drops the dead member by its recorded
+   id, settling the group when it was the last - the wedge is dead
+   with or without a barrier poll.
+6. THE DRIFTED-REMOVAL RESOLVER (the "returned card stays in hand"
+   state root): _apply_move removed the from-slot BLINDLY and, on a
+   code mismatch, OVERWROTE the innocent object's code and let IT
+   travel - the engine-named card stayed in the zone (a second
+   deck-bottom return whose frozen from-seq pointed at the shifted
+   hand sent the THIRD card to the deck and left the real one in the
+   hand - exactly the user's symptom). The new _resolve_drifted_
+   removal: on a mismatch, restore the innocent at its slot, find the
+   engine-named code IN THE SAME ZONE (outward scan from the reported
+   slot - batch drift shifts by one or two; duplicates are
+   interchangeable), and move THAT object; the in-place repair stays
+   the last resort (code not found).
+7. TEST-TIMING REPAIRS: r66_anim_check's frame-count waits cannot
+   hold headless frame rates (40 frames is ~0.04 s at headless speed,
+   far below the 0.35 s take-over span) - the two failing waits are
+   TIME-bounded now; format_check's field / pendulum DEPTH relations
+   asserted the round-46 grid against the deliberate later layout
+   (field at the field-spell depth, pendulum at the mid depth) -
+   updated to the shipped grid.
+8. TESTS: tests/r68_check.gd/.tscn (21 checks: the supersede claim,
+   the delayed take-over end-to-end, the freed-payload drain, the
+   hostile double deck-bottom return through the pure state, the
+   keyed deal-out through the live scene - a double resort holds ONE
+   pending deal-out and settles with <= 2 waves, every card on its
+   solved slot). Full battery under real headless Godot 4.6:
+   all_scripts 172/172, r60 21/21, r61 15/15, r65 39/39, r66 PASS,
+   r67 PASS, r68 21/21, format_check PASS.
+
+## Round 67 details - IDENTITY-TAGGED MOVES, THE QUEUED-SHUFFLE HOLD,
+## THE MOVE BURST CASCADE + THE NO-SNAP SYNC
+
+Round 67 delivered (the owner's follow-up on the round-66 director:
+the resort still "looped about 3" after the hand-monster self-placement
+effect, cards returned to deck "stay in hand" with blacked textures,
+group moves read as "the first one flies, the rest disappear at once",
+and the group flights need an ADJUSTABLE time separation).
+
+1. THE MOVE IDENTITY TAG (the root of "returned card stays in hand" +
+   the "first card flies, the rest vanish at once" tail): the state
+   applies WHOLE batches at parse time, but board_sync.animate_move
+   re-resolved identity BY SLOT at play time - a second deck-bottom
+   return re-sequences the first card to seq 1, a fixed-slot insert
+   shifts the row, and the queued event's frozen `to` slot then named
+   the WRONG card: the wrong view flew out, the real leaver's view sat
+   in the hand until the drain teleported it, and the multi-move tail
+   collapsed into one teleport. event_apply._apply_move now tags EVERY
+   move with `e["_moved_card"]` (the exact Card object, next to the
+   round-47/57 arrival / departure tags); animate_move, the stage-3
+   projection arms and sync_from_events consume the tag first (the
+   slot lookup stays the untagged fallback).
+2. THE QUEUED-SHUFFLE HOLD (the resort "looping 3 times" after a
+   hand-leaving effect that shuffles - the Millennium self-placement
+   class): while a MSG_SHUFFLE_HAND for side p sits UN-PLAYED in the
+   sequence queue, every hand-row pass for that side HOLDS its shape -
+   parallel_arrival_solve, parallel_departure_close, _settle_hand_row
+   and the generic _layout_hands all consult DuelView3D.shuffle_pending
+   (maintained by the controller: _refresh_shuffle_pending recomputes
+   the flags from the live queue at every enqueue / pop / drain). The
+   move's close wave + the shuffle's gather + deal used to read as
+   THREE resorts; now the shuffle's own 3-phase resort is the ONE
+   movement.
+3. THE NO-SNAP SYNC (the "textures blackout" class): _sync_zone's old
+   unconditional refresh_face + apply_pose snapped the destination
+   pose and hid the front quad MID-AIR (the near-black body slab
+   crossing the board). The reworked block: an "arc"-kind card CARRIES
+   the rotation (animate_arc_to with the destination pose + the
+   face-off deferred to the rest via _defer_face_off), an off-slot
+   card GLIDES with the rotation carried (0.38 turn / 0.22 slide,
+   staggered), and only a card ALREADY at rest takes the direct pose
+   correction. The deferred face-offs everywhere (animate_move,
+   refresh_card, the sync paths) fire only on PILE-BOUND landings
+   (loc != HAND) - a flight re-aimed back into the row can never land
+   hand-posed with a hidden front quad (the black-card-in-hand
+   report), and every hand-row re-aim path (the solves, the close,
+   recenter_hand, the hold-ride, the laid pass) skips a view whose
+   flight is already flying OUT (the steal-back class).
+4. THE MOVE BURST (the adjustable cascade): a run of consecutive
+   MSG_MOVEs (a bunch of cards to hand / deck / grave / banished /
+   extra) plays as ONE cascade - stage-3 + stage-4 interleaved per
+   member, each member's flight starting k*STAGGER later (the delay
+   rides INSIDE the one tracked tween - barrier / watchdog / skip all
+   see the whole span), ONE resolve beat, ONE completion barrier
+   (extended by the stagger span), ONE finalize. The departure close
+   runs ONCE per side a hair after the side's LAST leaver lifts
+   (never into a still-sitting delayed leaver); an arrival group
+   solves ONCE at its last member. The stagger is the SETTINGS knob
+   `duel_move_stagger` (Animation section, 0.00-0.30 s, default
+   0.08; 0 = plain serial), also spacing the catch-up sync's
+   glides/arcs. Burst collect conditions: >=2 consecutive MOVEs, same
+   resolve wait, not Instant / fast-forward, span inside the 4.5 s
+   watchdog budget (a longer queue splits into fresh bursts).
+5. THE AWAITED RESOLVE GATE (a real "at once" leak): the dispatcher
+   called _play_move_event WITHOUT await - the gate detached from the
+   lifecycle, the barrier saw no flight while the beat still ran, and
+   the next event's arc started TOGETHER with the gated move's
+   ("animations happen at once" on resolve moves). The gate is now
+   awaited inside the event's own stage 4, exactly as the lifecycle
+   doc always specified; the burst pre-burns the run's one beat and
+   passes gate_burned to the members.
+6. SHUFFLE FIDELITY: the engine's random permutation (MSG_SHUFFLE_HAND
+   codes) is adopted VERBATIM end-to-end (event_apply._reorder_from_codes
+   -> reorder_hand_ranks -> the projection -> the deal-out); r67 locks
+   it with a pure-state permutation probe (a code-sort or seq-sort
+   would fail it).
+7. TESTS: tests/r67_check.gd/.tscn (the shuffle-order fidelity, the
+   identity-tagged double deck-bottom return through the live
+   controller + the burst stamps, the queued-shuffle hold - the
+   self-placement + shuffle flow reads as <= 2 waves, the no-snap
+   catch-up sync - the flight, the untouched take-off rotation, the
+   face-off at the rest - and the stagger knob). The r60 group
+   check's hold window follows the burst's scheduled close (the
+   invariants unchanged: held through both take-offs, ONE close,
+   row centered). gd_sanity_check passes on every touched file.
+
+## Round 66 details - THE ANIMATION DIRECTOR (the tween system rebuilt)
+
+Round 66 delivered - THE REBUILT TWEEN SYSTEM (the owner's order: "u
+may rebuild it from scratch, we want to make tween stable totaly" -
+the tween was "not stable and sometimes animations of objects happen
+at once"). Round 65 built the event-level sequence; its completion
+barrier could still only SEE two animation sources (the per-card
+tween slots + the hand ledgers). Everything else - the attack lunge
+(the one untracked CARD MOVEMENT), the summon-echo delay tween, the
+embedded anim view's own tween, the resort deal-out SceneTreeTimer,
+the reveal-restore timer, the replay auto-confirm timer - was
+INVISIBLE to it, so an event could complete while its animations
+were still running and the next event started on top of them. A card
+freed mid-flight also took its completion promise to the grave and
+WEDGED the hand ledgers (the barrier burned its whole 5 s bound), and
+the per-CARD promise list could fire a deferral made after a delayed
+request at the OLD tween's end (the early-fire leak).
+
+0. THE ANIMATION DIRECTOR (gdscripts/duel/anim/duel_tween_director.gd,
+   class DuelTweenDirector, a Node child of DuelView3D): the ONE
+   registry of every tracked animation. An entry = {tween, channel,
+   owner, oid, key, final (snap-to-end-state callable), payload
+   (exactly-once completion), t0, resolved}. ONE gated resolution path
+   (_resolve): MODE_FINISH (natural finish -> payload), MODE_SNAP
+   (skip / watchdog / claim replacement -> final THEN payload),
+   MODE_LOST (the tween vanished without finished - a freed owner /
+   an external kill -> the payload STILL fires; a completion is never
+   swallowed and the queue can never hang on a dead signal).
+   Channels: flights (card move / flip), board (the attack lunge),
+   echo (the anim view + its scheduled starts), timers (the managed
+   delays - the SceneTreeTimer replacements), fx (cosmetic: vfx
+   quads, badge pulses, flashes). BARRIER_CHANNELS = flights + board
+   + timers + echo - what the sequence barrier waits out. Per-frame
+   _process: the dead-object sweep (a freed card's flight resolves
+   LOST -> its payload fires -> the ledgers drain) + the watchdog
+   (any entry wedged over 4.5 s snaps to its final state - ONE
+   authority replacing the scattered per-card checks).
+1. THE FLIGHT HANDLE (DuelCardView.FlightHandle): completion is per
+   FLIGHT now, not per card. The handle carries the flight's own
+   tween, targets, promise list and exactly-once gate. A REPLACEMENT
+   flight transfers the old handle's unresolved promises (they ride
+   the new tween); a DELAYED request leaves the old flight animating
+   (the delayed take-over, ROUND 49's contract) and its first step
+   retires whatever is left - so the early-fire leak is dead: a
+   deferral made after a delayed request fires at the NEW flight's
+   end, never at the old one's. The card keeps ONE current flight
+   (`flight`) + the live list (`_live_flights`); instant relayouts
+   resolve every live handle at once; finish_flight_now snaps the
+   current AND fires the strays. is_animating() = an unresolved
+   handle exists. Every flight registers in the director (channel
+   flights, final = the transform snap, payload = the handle's fire)
+   - a freed card can no longer wedge the ledgers because the
+   director keeps the handle alive and fires it.
+2. THE GAPS CLOSED (every previously-invisible channel is tracked
+   now): the attack lunge (vfx.gd) claims (card, "lunge") on channel
+   board - the barrier sees it, and a real flight taking over the
+   card kills the claim (the lunge snaps back to rest first), so
+   exactly ONE motion owns a card's position; the summon-echo delay
+   (event_players._play_summon_anim) is a MANAGED delay on echo - the
+   next event can never start before the echo even BEGAN; the anim
+   view's own tween (duel_anim_view) registers on echo with the
+   (self, "main") claim; the resort deal-out beat (hand_animator) is
+   a MANAGED delay on timers - the next event can never cut the
+   resort mid-deal; the reveal face-restore (reveal.gd) is a MANAGED
+   delay on timers; the replay auto-confirm (event_players) is a
+   MANAGED delay on timers; the vfx quads / custom-scene lifetimes
+   (duel_vfx_player) and the chain-badge pulse (badges.gd) ride fx.
+   The card's flash rides fx with the (card, "flash") claim. The
+   bare-card fallback (headless checks, no view ancestry) runs
+   exactly the old way - untracked.
+3. THE BARRIER (duel_sequence_controller): _group_alive() joins the
+   director's BARRIER_CHANNELS first, then the legacy per-card
+   query + the hand ledgers; the poll loop sweeps the hand ledgers
+   every frame it waits (sweep_dead_ledgers: a view freed mid-
+   flight leaves the ledger NOW, a group emptied through the sweep
+   runs the one settle); the skip pass (_snap_group) snaps through
+   the director (bounded 4 passes - a payload may legitimately start
+   follow-up work, the resort deal-out, which the next pass snaps)
+   then the card-level pass for the bare fallback. The hand ledger
+   callbacks hardened: arrival_landed on a freed view DRAINS the
+   group (the old early-return wedged it forever).
+4. VERIFICATION: tests/r66_anim_check.gd (+ .tscn) - the registry
+   (alive until finished; the payload exactly once; a natural finish
+   never runs the snap callable), the per-object claim (re-tracking
+   snaps the previous entry exactly once), the managed delays (the
+   callback exactly once: natural, claim-kill, snap_channels), the
+   watchdog (a speed-0 wedged entry snaps within the bound), the
+   flight-handle semantics on a live bare card (the promise fires
+   once at the flight's end; a replacement TRANSFERS; an instant
+   relayout resolves at once; a DELAYED take-over never fires the new
+   deferral at the old flight's end; finish_flight_now lands on the
+   recorded target) and the LIVE duel scene (the view owns a
+   director; the barrier channels are QUIET after the opening
+   drain; a real hand flight registers in flights; a card view freed
+   mid-flight drains the hand ledger BY ITSELF - the anti-wedge
+   guarantee, no 5 s burn). gd_sanity_check green on every touched
+   file; the public card API (animate_to / animate_arc_to /
+   animate_shuffle_to / animate_deal_from / animate_flip_180 /
+   retarget_flight / defer_flight_done / finish_flight_now /
+   is_animating / tween_target) is UNCHANGED - board_sync,
+   hand_layout, reveal and the tests kept their call sites.
+
+## Round 65 details (previous round's header kept below)
+
 Round 55 delivered - THE FLIGHT-GROUP LEDGER + THE TRUE CONSOLE RECT +
 THE POSE TRANSITIONS + THE RESOLVE BEAT (the owner's seventh follow-up
 list, golden rule: "ORDER IN ANIMATION IS MATTER ... ORDER NOT BY

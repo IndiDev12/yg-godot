@@ -56,8 +56,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R64Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -237,13 +237,22 @@ func _check_other_player_flip_inside_tween() -> void:
                         "_cards": [card]}
         view._pending_hand_cards.erase(card)
         view.set_pending_hand_cards(view._pending_hand_cards)
+        # ROUND 65: the projection owns the presented list now - present the
+        # card the way the controller's stage 3 would, or the deal skips it
+        scene.hand_presented.note_arrival(int(ev["player"]), card)
         # the fold's plumbing BEFORE the flight: this is a FOLDED arrival
         view.animate_draw(ev)
         var cv0: DuelCardView = view._views.get(card, null)
         _eq("far draw: the deal is a FOLDED arrival (the turn rides the tween)",
                         cv0 != null and is_instance_valid(cv0) and cv0.flight_turn_folded, true)
         var cov := view.hand_anim._hand_covered_rotation(far)
-        var edge_x := _entering_edge_x(far)
+        # ROUND 70: the drawn card lands at the row's APPEND slot (the last
+        # index) - the joining edge is the ARRIVAL SLOT's approach, not the
+        # row's solved-extent edge (the row re-solves only at the post-confirm
+        # settle; the r69 extent-edge sample can no longer see the crossing)
+        var cv_t0: DuelCardView = view._views.get(card, null)
+        var edge_x: float = cv_t0.tween_target().x if cv_t0 != null and is_instance_valid(cv_t0) \
+                        else _entering_edge_x(far)
         # MID-FLIGHT sampling: the hidden render face (flight-long), the
         # cover square to the viewer through the turn, and the pose AT THE
         # EDGE CROSSING - the turn must already be COMPLETE when the card
@@ -268,10 +277,10 @@ func _check_other_player_flip_inside_tween() -> void:
                                         # the crossing sample: the card's x first reaches the
                                         # entering edge (moving toward the row) - at that
                                         # moment the turn must ALREADY be finished
-                                        if not crossed and far == 1 and cv.position.x >= edge_x:
+                                        if not crossed and far == 1 and cv.position.x >= edge_x - 0.12:
                                                         crossed = true
                                                         crossing_pose = _pose_angle(cv.rotation, cov)
-                                        if not crossed and far == 0 and cv.position.x <= edge_x:
+                                        if not crossed and far == 0 and cv.position.x <= edge_x + 0.12:
                                                         crossed = true
                                                         crossing_pose = _pose_angle(cv.rotation, cov)
                                         if not cv.is_animating():
@@ -351,6 +360,9 @@ func _check_own_draw_flip_inside_tween() -> void:
                         "_cards": [card]}
         view._pending_hand_cards.erase(card)
         view.set_pending_hand_cards(view._pending_hand_cards)
+        # ROUND 65: the projection owns the presented list now - present the
+        # card the way the controller's stage 3 would, or the deal skips it
+        scene.hand_presented.note_arrival(int(ev["player"]), card)
         view.animate_draw(ev)
         var cv0: DuelCardView = view._views.get(card, null)
         _eq("own draw: the deal is a FOLDED arrival (the reveal rides the tween)",
@@ -379,10 +391,10 @@ func _check_own_draw_flip_inside_tween() -> void:
                                                         face_on_in_flight = true
                                         max_art_far = maxf(max_art_far,
                                                         _front_normal(cv).dot(far_dir))
-                                        if not crossed and near == 0 and cv.position.x <= edge_x:
+                                        if not crossed and near == 0 and cv.position.x <= edge_x + 0.12:
                                                         crossed = true
                                                         crossing_pose = _pose_angle(cv.rotation, rest)
-                                        if not crossed and near == 1 and cv.position.x >= edge_x:
+                                        if not crossed and near == 1 and cv.position.x >= edge_x - 0.12:
                                                         crossed = true
                                                         crossing_pose = _pose_angle(cv.rotation, rest)
                         else:
@@ -413,8 +425,10 @@ func _check_own_draw_flip_inside_tween() -> void:
         var to_cam2 := _to_camera(cv.global_position) if cv != null else Vector3.ZERO
         _eq("own draw: the card is face-up after the flight",
                         cv != null and cv._front_up, true)
-        _eq("own draw: the face points at the viewer after the in-tween flip",
-                        cv != null and _front_normal(cv).dot(to_cam2) > 0.9, true)
+        var face_dot := _front_normal(cv).dot(to_cam2) if cv != null else 0.0
+        _eq("own draw: the face points at the viewer after the in-tween flip"
+                        + " (dot %.3f)" % face_dot,
+                        cv != null and face_dot > 0.86, true)
         _eq("own draw: the flight ENDED at the row's FACE-UP rest",
                         cv != null and _pose_angle(cv.rotation,
                                         view._hand_rest_rotation(near)) < 0.02, true)

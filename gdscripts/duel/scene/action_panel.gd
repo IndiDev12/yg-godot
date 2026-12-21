@@ -128,6 +128,15 @@ func _open_pile_menu(con: int, loc: int, pos: Vector2) -> void:
 				if not activatables.is_empty():
 								entries.append({"id": "activate_pile", "label": "Activate (%d)" % activatables.size(),
 																"tooltip": "Activate one of the activatable cards in this pile"})
+				# ROUND 65: the pile's SPSUMMONABLE cards (the extra deck's fusion /
+				# synchro / xyz / link monsters the engine says are summonable
+				# RIGHT NOW) get their own entry - the engine already reported
+				# them, the pile menu is the only place their cards can be
+				# reached from
+				var summonables := _pile_spsummonables(con, loc)
+				if not summonables.is_empty():
+					entries.append({"id": "summon_pile", "label": "Special Summon (%d)" % summonables.size(),
+									"tooltip": "Special Summon one of the summonable monsters in this pile"})
 				entries.append({"id": "view_pile", "label": "View %s (%d)" % [pile_name, count]})
 				view.context_menu.open({"con": con, "loc": loc}, entries, pos,
 												"%s - %s" % [pile_name, side])
@@ -155,6 +164,74 @@ func _pile_activatables(con: int, loc: int) -> Array:
 												entry["chain_index"] = i
 												out.append(entry)
 				return out
+
+
+## ROUND 65: the SPSUMMONABLE entries of the LIVE idle prompt that sit
+## in one pile: [{code, con, loc, seq, summon_index, kind}] -
+## summon_index is the index into the idle prompt's spsummonable list
+## (the command-1 answer). The engine is the single source of what is
+## summonable; this only collects by pile.
+func _pile_spsummonables(con: int, loc: int) -> Array:
+				if view.driver == null or view.driver.state == null:
+								return []
+				var prompt := {}
+				if not view._idle_prompt.is_empty():
+								prompt = view._idle_prompt
+				elif not view._battle_prompt.is_empty():
+								prompt = view._battle_prompt
+				if prompt.is_empty():
+								return []
+				var refs: Array = prompt.get("spsummonable", [])
+				var out: Array = []
+				for i in refs.size():
+								var ref: Dictionary = refs[i]
+								var ref_loc := int(ref.get("loc", 0)) & ~C.LOCATION_OVERLAY
+								if int(ref.get("con", -1)) == con and ref_loc == loc:
+												var entry: Dictionary = ref.duplicate()
+												entry["summon_index"] = i
+												entry["kind"] = "spsummon"
+												out.append(entry)
+				return out
+
+
+## ROUND 65: opens the SPECIAL SUMMON pick for one pile (the extra
+## deck's monsters) - the same one-pick strip the pile activation
+## uses; the entries' kind routes the answer to the SPSUMMONABLE
+## list.
+func _open_pile_summon(con: int, loc: int) -> void:
+				if view.popup == null or not is_instance_valid(view.popup):
+								return
+				var summonables := _pile_spsummonables(con, loc)
+				if summonables.is_empty():
+								return
+				view.prompts._inject_card_states(summonables)
+				var pile_name: String = {
+								C.LOCATION_DECK: "deck", C.LOCATION_GRAVE: "graveyard",
+								C.LOCATION_REMOVED: "banished zone", C.LOCATION_EXTRA: "extra deck",
+				}.get(loc, "pile")
+				var whose := view._side_name(con)
+				if not view._idle_prompt.is_empty():
+								view.popup.set_message_type(view.prompts._popup_type_name(int(view._idle_prompt.get("id", 0))))
+				elif not view._battle_prompt.is_empty():
+								view.popup.set_message_type(view.prompts._popup_type_name(int(view._battle_prompt.get("id", 0))))
+				view.popup.open_activation_pick(summonables,
+								"Special Summon from %s's %s" % [whose, pile_name],
+								"Pick ONE monster - it summons immediately")
+
+
+## ROUND 65: the pile summon pick's Confirm: answer the live IDLE prompt
+## with the picked spsummonable entry (command 1 - the same code the
+## action panel's spsummon icon uses).
+func _on_pile_summon_confirmed(summon_index: int) -> void:
+				if summon_index < 0:
+								return
+				if view._idle_prompt.is_empty():
+								return
+				var refs: Array = view._idle_prompt.get("spsummonable", [])
+				if summon_index < refs.size():
+								view._action_card_code = int((refs[summon_index] as Dictionary).get("code", 0))
+				view.driver.respond_command(1, summon_index)
+				view.select_flows._clear_prompt_ui()
 
 
 ## The pile activation popup's Confirm: answer the live idle / battle
@@ -215,6 +292,9 @@ func _on_context_action(action_id: String, card) -> void:
 								return
 				if action_id == "activate_pile":
 								_open_pile_activation(int(card["con"]), int(card["loc"]))
+								return
+				if action_id == "summon_pile":
+								_open_pile_summon(int(card["con"]), int(card["loc"]))
 								return
 				var parts := action_id.split(":")
 				if parts.size() != 2:

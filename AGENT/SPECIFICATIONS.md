@@ -627,6 +627,28 @@ row in parallel with the flight. Hand ORDER itself stays
 engine-authoritative (the round-1 no-client-sort rule) - only
 MSG_SHUFFLE_HAND / the ocgapi reorder events change it.
 
+**Round 71 - THE PARALLEL DISPLACEMENT + THE PADDING VALVE (the
+owner's re-defined hand flow).** Drawn / added cards land at the row's
+END (the LAST index) while the RESTING row re-solves and glides to the
+new-count slots IN THE SAME INSTANT the arrival's own flight starts
+(board_sync's deals / arcs call hand_animator.parallel_arrival_solve at
+flight start); after the reveal + confirm NOTHING moves again (the
+settle is the idempotent no-op - the r70 append-edge hold and its
+post-confirm settle wave are RETIRED; the append-edge landing stays
+only for the held cases: queued hand departures, or a QUEUED
+MSG_SHUFFLE_HAND whose own ONE gather+deal resort owns the shape). A
+departure's gap-close rides the leaver's own flight (never held for a
+queued shuffle). ONLY a MSG_SHUFFLE_HAND playback runs the privacy
+gather+deal (coalesced per run). The inter-event pacing holds are
+short beats (the completion barrier already waits every tracked tween -
+the shuffle/deck holds are 0.10-0.15s) and COMPRESS once more than 6
+events sit queued (the backlog valve: factor clamp(6 / backlog, 0.25,
+1.0)) so the paced playback catches up with the state - the state runs
+whole turns ahead, and unvalved serial padding starved hand events
+until they played tens of seconds late (the deck-return "stay in hand"
+report). The shuffled deck's reseat glide and the decorative wiggle
+never run on the same view at once.
+
 **Round 55 - the ARRIVAL FLIGHT-GROUP LEDGER (the hand state
 machine).** Every arrival into a hand row (a MSG_DRAW deal, a
 MSG_MOVE into the hand) registers its flight into the row's ONE
@@ -641,6 +663,60 @@ CURRENT append edge (`arrival_append_target`) and a laid card with no
 solved slot keeps its position. Per-card states: PENDING / FLYING /
 LANDED / SETTLED / REVEALED.
 
+**Round 65 - THE DUEL SEQUENCE CONTROLLER (the single-sequence-owner
+rule).** `gdscripts/duel/sequence/duel_sequence_controller.gd` is the
+ONE authority that advances ordered presentation events: the parsed
+batches land in ITS queue (`enqueue_batch`), and every event runs the
+lifecycle QUEUED -> PREPARING -> STATE APPLICATION -> ANIMATING
+(event_players._play_event) -> WAITING (the COMPLETION BARRIER over
+the event's whole animation group - every card flight plus the
+arrival / departure ledger groups, bounded 5 s, a skip pass
+`snap_all_flights` fast-forwards the current group) -> FINALIZING
+(the idempotent hand settle + the pile badge pass) -> COMPLETED (the
+pacing hold, recomputed after completion). An event may run many
+parallel animations, but the NEXT event starts only after the current
+event's group completed - activation -> resolve -> send-to-grave ->
+draw is an ORDERED sequence, never a parallel race. The scene's
+`_event_queue / _event_playing / _timeline_active / _event_hold`
+remain as the controller's state surface (every call site kept its
+API); `DuelScene.seq` is the controller instance.
+
+**Round 65 - THE PRESENTATION HAND PROJECTION (gameplay state vs
+presentation state).** `gdscripts/duel/sequence/presented_hand.gd`
+keeps, per player, the ORDERED list of hand cards whose presentation
+events have PLAYED - maintained ONLY by the controller at each
+event's state-application stage (arrivals append / departures drop /
+MSG_SHUFFLE_HAND adopts the members' new order / TAG_SWAP + SWAP
+handled / the drain rebuilds from the state hand). Every hand solve -
+`presented_hand_cards` / `_layout_hands` / the parallel arrival solve
+/ the departure close / the resort / the idempotent settle - reads the
+projection (a projection member the state hand dropped keeps its slot
+until its own event plays - the held-row semantics fall out of the
+model; a not-yet-presented card is invisible to every solve). The
+pending / departing dictionaries the view guards consume DERIVE from
+projection-vs-state at every refresh (`_refresh_hand_track`) - the
+round-46..57 batch-time tracking with its index fallbacks is retired,
+killing the between-passes drift that read as 2/3/4 resort loops. The
+pile badges are presentation-driven too: a queued hand->pile move
+holds its pile slot exactly like an in-flight hold ("when its own
+tween is finished as returned to deck, it is removed from hand cards
+list and added to deck list").
+
+**Round 65 - THE PILE SUMMON AFFORDANCE + THE GLOWING BOX.** The pile
+context menu gains "Special Summon (N)" whenever the live idle
+prompt's SPSUMMONABLE list names cards in that pile (the only reach
+into the extra deck's fusion / synchro / xyz / link monsters); the
+pick reuses the activation strip with kind="spsummon" entries and the
+popup routes the answer by kind (`summon_confirmed` ->
+respond_command(1, index)). Deck / extra / banished activations use
+the same menu's "Activate (N)" (the engine's chains list drives it).
+The pile highlight is now a pulsing unshaded emissive 3D BOX wrapping
+the whole pile stack (height follows the pile's live count) - piles
+holding spsummonable cards glow as well. `DuelState.get_card` is
+BOUNDS-SAFE (out-of-range controller / location / sequence answer
+null), and the MSG_SORT_CHAIN / MSG_SORT_CARD wire format reads loc
+as ONE byte (the core writes code u32, con u8, loc u8, seq u32).
+
 **Round 55 - the POSE TRANSITIONS.** `DuelCardView.pose_rotation_for`
 is the compute-only pose arm (apply_pose delegates to it and stays the
 snap path). A paced field refresh (POS_CHANGE / SET / summon family)
@@ -654,3 +730,67 @@ with none on screen an EFFECT-sent move holds RESOLVE_BEAT (0.35 s)
 before the flight (battle destroys / cost sends / Instant playback /
 fast-forward replays are immediate by design; the timeline's
 anim_wait covers the whole gate).
+
+**Round 69 - THE DECK RETURN CYCLE.** MSG_SHUFFLE_DECK randomizes the
+MIRROR's own deck list (the engine's true permutation is unknowable -
+a random mirror is the statistically faithful stand-in) and re-stamps
+seq; MSG_DRAW DRAWS BY CODE - the topmost same-code card of the
+shuffled mirror list is popped and moved to the hand (the blind
+top-pop + code stamp stays the fallback for rebuilt placeholder
+decks), so a card returned to the deck and drawn back is THE SAME
+OBJECT end to end: its own view flies out of the pile into the hand
+("removed from hand cards list -> added to deck list -> random
+shuffling -> remove from deck list -> added to hand list").
+
+**Round 69 - THE FUSED-SHUFFLE RESORT.** While a MSG_SHUFFLE_HAND
+sits QUEUED for side p, the trigger event's playback (the hand-leaving
+move's close / the hand-arriving move's or draw's solve) starts the
+privacy resort's GATHER in the SAME INSTANT the event's own flights
+start (hand_animator.start_pending_shuffle_gather): the row collects
+onto the center pile as ONE composite movement with the leaver's
+outbound arc / the arrivals' inbound deals; a hand-arriving card lands
+INTO the gather pile (its presented index's center slot). The shuffle
+event's own playback re-gathers as an invisible no-op (the
+pile-column guard skips cards already resting in the pile - a
+re-index inside the pile is a 5.5 mm stack jitter) and DEALS by the
+engine's permutation: the deal is the ONE movement that applies the
+actual resorting. The whole flow reads as <= 2 waves (was 3).
+
+**Round 69 - THE SPEED-SCALED TWEEN SYSTEM + THE 2.0s STAGGER.** The
+duel settings' playback list (Instant / Fast / Normal / Slow ->
+0 / 0.55 / 1 / 1.6) drives the DURATIONS now, not just the pacing:
+DuelView3D.anim_speed_scale (pushed at startup and on every settings
+change) scales every flight's duration AND delay inside
+DuelCardView._start_move_tween / animate_flip_180 (one choke point;
+call sites stay raw); the attack lunge, the resolve beat,
+refresh_card's returned spans, the sequence barrier's budget and the
+animation director's managed delays (dir.speed_scale) follow the same
+factor. AT INSTANT the flights SNAP (DuelCardView._land_immediately:
+the card lands at once, every live handle's promises fire exactly
+once). The group-move stagger knob clamps to [0, 2.0] s (the slider
+follows; the burst collect budget widened to 6.0 s of stagger span),
+and the animation director's watchdog carries each tracked tween's
+own scheduled span (FlightHandle.span_s) - a legitimate long cascade
+is never snapped mid-flight. The MOVE-burst arrival solve runs at the
+FIRST member for the FINAL width (idempotent at the later members), so
+a staggered cascade rearranges the row the instant its first card's
+flight starts.
+
+**Round 73 - THE ONE SPEED VALUE (spec rev 3, rule P5).** The
+Instant / Fast / Normal / Slow playback LIST is REMOVED. The duel
+settings carry a single "Animation speed" MULTIPLIER (an HSlider,
+0.25x..3.00x, step 0.05, stored as the `duel_anim_speed` FLOAT; a
+legacy stored int index migrates once through the scene's
+_anim_speed_value mapping 0/1/2/3 -> 1000/1.8/1.0/0.625). The
+duration factor is 1 / speed (DuelScene._anim_speed_factor), pushed
+to the view AND the embedded anim view AND the banners; >= 200x is
+the instant / fast-forward path (the headless probes and the replay
+fast-forward use it; the slider never reaches it). EVERY animation
+scales by the one factor - the card flights, the resort waves, the
+flips, the pile wiggles, THE EMBEDDED EFFECT / SUMMON ANIMATIONS
+(duel_anim_view, previously real-time-only - each froze the board
+1.3-1.5 s), the turn / phase banners, the reading beats, the gates
+and the barrier's stall bound. The full rule set for the round
+(L6/E1/R8/T4/SH5/SH6 + THE ORDER OF PLAY) lives in
+ANIMATION-SPEC.md (the agent-facing copy of the rev 3 rebuild
+specification).

@@ -23,8 +23,8 @@ func _ready() -> void:
         await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "PopupProbe",
-                "deck_name": "Gem-Knight",
-                "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                "deck_name": "TestDeck",
+                "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                 "mode": "single",
                 "format": "GOAT",
                 "lp": 8000,

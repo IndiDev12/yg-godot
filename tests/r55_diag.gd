@@ -21,8 +21,8 @@ func _ready() -> void:
         for _i in 3:
                 await get_tree().process_frame
         DuelSession.set_config({
-                "nickname": "Diag55", "deck_name": "Gem-Knight",
-                "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                "nickname": "Diag55", "deck_name": "TestDeck",
+                "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                 "mode": "single", "format": "GOAT", "lp": 8000, "hand": 5, "draw": 1,
         })
         var packed: PackedScene = load("res://scenes/Duel.tscn")

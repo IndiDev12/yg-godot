@@ -26,8 +26,8 @@ func _ready() -> void:
         await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "Tester",
-                "deck_name": "Gem-Knight",
-                "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                "deck_name": "TestDeck",
+                "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                 "opponent_deck_name": "Chimera",
                 "opponent_deck_path": ProjectSettings.globalize_path("res://deck/UserChimera.ydk"),
                 "mode": "self",

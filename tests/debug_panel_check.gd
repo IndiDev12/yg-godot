@@ -11,7 +11,7 @@
 #      user://debug directory - the "where are my files" answer).
 extends Node
 
-const DECK := "res://deck/Gem-knight.ydk"
+const DECK := "res://deck/TestDeck.ydk"
 
 var scene: Control
 var passed := true
@@ -25,7 +25,7 @@ func _ready() -> void:
         await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "Tester",
-                "deck_name": "Gem-Knight",
+                "deck_name": "TestDeck",
                 "deck_path": ProjectSettings.globalize_path(DECK),
                 "mode": "single",
                 "format": "GOAT",

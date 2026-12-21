@@ -39,14 +39,85 @@ func _set_pile_glow(con: int, loc: int, alpha: float) -> void:
 
 ## Alpha of every active pile glow, animated in _process (one sin wave
 ## shared by all glowing piles - cheap and always in sync).
+## ROUND 65: lazily creates one pile's GLOW BOX - an unshaded,
+## emissive, transparent box wrapping the whole pile stack (the cards'
+## extent plus margins; the height follows the pile's live count in
+## _animate_pile_glows). The box sits at the pile tile's position, its
+## bottom resting on the mat.
+func _ensure_pile_glow_box(con: int, loc: int) -> void:
+				var key := "%d/%d" % [con, loc]
+				var box := view._pile_glow_boxes.get(key, null) as MeshInstance3D
+				if box != null and is_instance_valid(box):
+								box.visible = true
+								return
+				if not is_instance_valid(view):
+								return
+				var tile: Dictionary = view._zone_tiles.get("%d/%d/0" % [con, loc], {})
+				if tile.is_empty():
+								return
+				box = MeshInstance3D.new()
+				box.name = "PileGlowBox_%s" % key.replace("/", "_")
+				var mesh := BoxMesh.new()
+				mesh.size = Vector3(DuelCardView.CARD_W * 1.22, 0.18, DuelCardView.CARD_H * 1.22)
+				box.mesh = mesh
+				var mat := StandardMaterial3D.new()
+				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.cull_mode = BaseMaterial3D.CULL_BACK
+				mat.albedo_color = Color(1.0, 0.62, 0.2, 0.0)
+				mat.emission_enabled = true
+				mat.emission = Color(1.0, 0.62, 0.2)
+				mat.emission_energy_multiplier = 1.4
+				box.material_override = mat
+				var tile_node := tile.get("tile", null) as Node3D
+				var base: Vector3 = tile_node.position if tile_node != null else Vector3.ZERO
+				box.position = base + Vector3(0.0, mesh.size.y * 0.5 + 0.02, 0.0)
+				view.add_child(box)
+				view._pile_glow_boxes[key] = box
+
+
+## ROUND 65: one glowing box's live extent - the height wraps the pile's
+## CURRENT view stack (the presentation-driven count) plus a readable
+## margin; the pulse drives the alpha and the emission.
+func _update_pile_glow_box(con: int, loc: int, alpha: float) -> void:
+				var key := "%d/%d" % [con, loc]
+				var box := view._pile_glow_boxes.get(key, null) as MeshInstance3D
+				if box == null or not is_instance_valid(box):
+								return
+				var mat := box.material_override as StandardMaterial3D
+				if mat == null:
+								return
+				var zone: Array = view.state.zones[con].get(loc, [])
+				var hold: int = view.pile_inflight_to(con, loc)
+				for card in view._departing_hand_cards:
+								if card != null and int(card.con) == con and int(card.loc) == loc:
+												hold += 1
+				var shown: int = maxi(zone.size() - hold, 0)
+				var mesh := box.mesh as BoxMesh
+				if mesh != null:
+								var h: float = 0.10 + mini(shown, 40) * 0.0055 + 0.09
+								if absf(mesh.size.y - h) > 0.002:
+												var tile_node := (view._zone_tiles.get("%d/%d/0" % [con, loc], {}) as Dictionary).get("tile", null) as Node3D
+												mesh.size.y = h
+												if tile_node != null:
+													box.position.y = tile_node.position.y + h * 0.5 + 0.02
+				mat.albedo_color = Color(1.0, 0.62, 0.2, alpha)
+				mat.emission_energy_multiplier = 0.9 + alpha * 1.6
+				box.visible = alpha > 0.005
+
+
+
 func _animate_pile_glows() -> void:
 				if view._pile_active.is_empty():
 								return
-				var alpha := 0.16 + 0.14 * absf(sin(view._pile_t * 2.4))
+				# ROUND 65: the box pulse is BRIGHTER than the old flat quad's -
+				# the glowing box is the visible affordance now
+				var alpha := 0.16 + 0.18 * absf(sin(view._pile_t * 2.4))
 				for key in view._pile_active:
 								var parts := (key as String).split("/")
 								if parts.size() == 2:
 												_set_pile_glow(int(parts[0]), int(parts[1]), alpha)
+												_update_pile_glow_box(int(parts[0]), int(parts[1]), alpha)
 
 
 ## Marks a pile's interactivity: ONLY the top card may be hovered /
@@ -105,7 +176,21 @@ func _update_pile_badges() -> void:
 								var p := int(parts[0])
 								var loc := int(parts[1])
 								var zone: Array = view.state.zones[p].get(loc, [])
-								var shown: int = maxi(zone.size() - view.pile_inflight_to(p, loc), 0)
+								# ROUND 65: the pile's VIEW list is PRESENTATION-driven: a card
+								# whose arrival event has not PLAYED yet (its leaving event still
+								# queued - the state already placed it in this pile, but its view
+								# still rests where it was and no flight exists) is NOT part of
+								# the pile yet, exactly like the in-flight holds ("when its own
+								# tween is finished as returned to deck, it is removed from hand
+								# cards list and added to deck list"). The derived departing
+								# track holds those slots; the drain reconcile clears it.
+								var hold: int = view.pile_inflight_to(p, loc)
+								for card in view._departing_hand_cards:
+									if card == null:
+										continue
+									if int(card.con) == p and int(card.loc) == loc:
+										hold += 1
+								var shown: int = maxi(zone.size() - hold, 0)
 								var badge := view._pile_badges[key] as Label3D
 								if badge == null:
 												continue

@@ -51,11 +51,16 @@ func _toggle(index: int) -> void:
 								return
 				if view._activate_mode:
 								# ONE pick IS the confirmation - the answer carries the
-								# entry's CHAIN INDEX into the live prompt's chains list
+								# entry's CHAIN INDEX into the live prompt's chains list.
+								# ROUND 65: an entry tagged kind="spsummon" answers the
+								# SPSUMMONABLE list instead (the pile summon pick)
 								if index >= 0 and index < view._activate_entries.size():
 												var entry: Dictionary = view._activate_entries[index]
 												view._activated_index = index
-												view.activation_confirmed.emit(int(entry.get("chain_index", index)))
+												if str(entry.get("kind", "activate")) == "spsummon":
+																view.summon_confirmed.emit(int(entry.get("summon_index", index)))
+												else:
+																view.activation_confirmed.emit(int(entry.get("chain_index", index)))
 												view._close()
 								return
 				if not view._select_mode:
@@ -145,7 +150,10 @@ func _on_confirm_pressed() -> void:
 								# explicit / keyboard path
 								if view._activated_index >= 0 and view._activated_index < view._activate_entries.size():
 												var e: Dictionary = view._activate_entries[view._activated_index]
-												view.activation_confirmed.emit(int(e.get("chain_index", view._activated_index)))
+												if str(e.get("kind", "activate")) == "spsummon":
+																view.summon_confirmed.emit(int(e.get("summon_index", view._activated_index)))
+												else:
+																view.activation_confirmed.emit(int(e.get("chain_index", view._activated_index)))
 				elif view.mode == view.Mode.MODE_CHAINS:
 								if view._chain_pick >= 0:
 												view.option_picked.emit(view._chain_pick)

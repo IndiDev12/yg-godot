@@ -25,7 +25,7 @@
 extends Node
 
 const C := preload("res://gdscripts/duel/DuelConstants.gd")
-const DECK := "res://deck/Gem-knight.ydk"
+const DECK := "res://deck/TestDeck.ydk"
 const PROBE_PICS := "/tmp/probe_pics"
 
 var scene: Control
@@ -68,7 +68,7 @@ func _ready() -> void:
         await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "Probe",
-                "deck_name": "Gem-Knight",
+                "deck_name": "TestDeck",
                 "deck_path": ProjectSettings.globalize_path(DECK),
                 "mode": "single",
                 "format": "GOAT",

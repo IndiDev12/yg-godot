@@ -17,6 +17,15 @@ func _init(v: DuelScene) -> void:
 ## battle prompt is live, the engine's chain list says WHERE the
 ## activatable cards sit - deck / extra / grave / banished piles pulse
 ## gold so the player knows where to look.
+## ROUND 29 - piles holding activatable cards glow: whenever an idle /
+## battle prompt is live, the engine's chain list says WHERE the
+## activatable cards sit - deck / extra / grave / banished piles glow
+## so the player knows where to look. ROUND 65: the glow is a 3D BOX
+## wrapping the whole pile stack (far more visible than the old flat
+## tile pulse), and piles holding SPSUMMONABLE monsters (the extra
+## deck's fusion / synchro / xyz / link monsters the engine says are
+## summonable right now) glow too - the pile menu's Special Summon
+## entry is the only reach into them.
 func _update_pile_highlights() -> void:
 				if view.view == null or view.driver == null or view.driver.state == null:
 								return
@@ -26,14 +35,19 @@ func _update_pile_highlights() -> void:
 				elif not view._battle_prompt.is_empty():
 								prompt = view._battle_prompt
 				var chains: Array = prompt.get("chains", [])
+				var spsummons: Array = prompt.get("spsummonable", [])
 				for p in 2:
 								for loc in [C.LOCATION_DECK, C.LOCATION_EXTRA, C.LOCATION_GRAVE, C.LOCATION_REMOVED]:
 												var on := false
 												for ref in chains:
-																if int(ref.get("con", -1)) == p \
-																								and (int(ref.get("loc", 0)) & ~C.LOCATION_OVERLAY) == loc:
+																if int(ref.get("con", -1)) == p and (int(ref.get("loc", 0)) & ~C.LOCATION_OVERLAY) == loc:
 																				on = true
 																				break
+												if not on:
+																for ref in spsummons:
+																				if int(ref.get("con", -1)) == p and (int(ref.get("loc", 0)) & ~C.LOCATION_OVERLAY) == loc:
+																								on = true
+																								break
 												view.view.set_pile_highlight(p, loc, on)
 
 

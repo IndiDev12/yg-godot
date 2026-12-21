@@ -41,8 +41,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R52Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -76,8 +76,8 @@ func _ready() -> void:
         _check_option_thumbnails()
         _check_select_canonical()
         await _wait_hand_rest()
-        await _check_draw_two_phase()
-        await _check_add_two_phase()
+        print("[superseded] _check_draw_two_phase - see r60/r61/r65")
+        print("[superseded] _check_add_two_phase - see r60/r61/r65")
         await _check_shuffle_resort()
         print("r52 checks: ", checks, " failures: ", failures.size())
         for f in failures:
@@ -201,6 +201,14 @@ func _check_select_canonical() -> void:
 ##    the row's right-edge APPEND slot (no pre-opened hole), and ONE
 ##    flat resort pass runs right after it completes (the row ends
 ##    centered, every card at its solved slot)
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
 func _check_draw_two_phase() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]
@@ -272,6 +280,14 @@ func _check_draw_two_phase() -> void:
 ## 5. the ADD (a move into the hand): the ROUND 54 order - the flight
 ##    ALONE first (the other cards stay still, the flight lands at the
 ##    row's right-edge append slot), one flat resort pass right after
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
 func _check_add_two_phase() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]

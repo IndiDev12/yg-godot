@@ -161,6 +161,10 @@ func settle_chain_link(link: int) -> void:
 												tw.tween_property(mat, "albedo_color", Color(1.0, 1.0, 1.0, 1.0), 0.12)
 								tw.chain().tween_property(root, "scale", Vector3.ONE, 0.18) \
 																.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+								# ROUND 66: the badge pulse rides the fx channel (the skip pass can
+								# snap it out)
+								if view.anim != null and is_instance_valid(view.anim):
+																view.anim.track(tw, DuelTweenDirector.CH_FX, root, Callable())
 								var v: DuelCardView = b.get("view")
 								if v != null and is_instance_valid(v):
 												v.flash(Color(1.0, 0.95, 0.7))

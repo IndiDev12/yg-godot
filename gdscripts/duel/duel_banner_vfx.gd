@@ -22,6 +22,15 @@ var _phase_label: Label
 var _turn_tween: Tween = null
 var _phase_tween: Tween = null
 
+## R73 - P5: the ONE speed value's DURATION factor for the banners
+## too (1.0 = Normal); pushed by the duel scene on every settings
+## change.
+var speed_scale := 1.0
+
+## R73 - P5: one span scaled (16 ms floor at extreme speeds).
+func _scaled(seconds: float) -> float:
+		return maxf(seconds * speed_scale, 0.016)
+
 
 func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -77,14 +86,14 @@ func show_phase(phase_name: String) -> void:
 		# zoom in: big font settles smaller while fading in (the reference
 		# animation shrinks 90 -> 60 with the letter spacing collapsing)
 		_phase_tween.set_parallel(true)
-		_phase_tween.tween_property(_phase_label, "modulate:a", 1.0, 0.22) \
+		_phase_tween.tween_property(_phase_label, "modulate:a", 1.0, _scaled(0.22)) \
 						.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var shrink := func(v: float) -> void:
 				_phase_label.add_theme_font_size_override("font_size", int(round(v)))
-		_phase_tween.tween_method(shrink, 62.0, 30.0, 0.4) \
+		_phase_tween.tween_method(shrink, 62.0, 30.0, _scaled(0.4)) \
 						.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_phase_tween.tween_interval(0.22 + HOLD_PHASE)
-		_phase_tween.chain().tween_property(_phase_label, "modulate:a", 0.0, 0.26) \
+		_phase_tween.tween_interval(_scaled(0.22 + HOLD_PHASE))
+		_phase_tween.chain().tween_property(_phase_label, "modulate:a", 0.0, _scaled(0.26)) \
 						.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_phase_tween.chain().tween_callback(func() -> void:
 				_phase_label.visible = false
@@ -102,7 +111,7 @@ func _play_turn(text: String) -> void:
 		_turn_label.add_theme_color_override("font_outline_color", TURN_OUTLINE)
 		_turn_tween = create_tween()
 		# fade in ...
-		_turn_tween.tween_property(_turn_label, "modulate:a", 1.0, 0.28) \
+		_turn_tween.tween_property(_turn_label, "modulate:a", 1.0, _scaled(0.28)) \
 						.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		# ... flash the font color blue <-> red through the hold ...
 		var flash := func(on: float) -> void:
@@ -110,9 +119,9 @@ func _play_turn(text: String) -> void:
 				_turn_label.add_theme_color_override("font_color", color)
 				_turn_label.add_theme_color_override("font_outline_color",
 										Color(1, 0, 0, 1) if on > 0.5 else TURN_OUTLINE)
-		_turn_tween.tween_method(flash, 0.0, 1.0, HOLD_TURN)
+		_turn_tween.tween_method(flash, 0.0, 1.0, _scaled(HOLD_TURN))
 		# ... slide a touch and fade out
-		_turn_tween.tween_property(_turn_label, "modulate:a", 0.0, 0.3) \
+		_turn_tween.tween_property(_turn_label, "modulate:a", 0.0, _scaled(0.3)) \
 						.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_turn_tween.tween_callback(func() -> void:
 				_turn_label.visible = false

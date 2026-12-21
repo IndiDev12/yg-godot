@@ -110,19 +110,76 @@ var _area: Area3D
 ## moves THIS node only - the picking Area3D stays a direct child of the
 ## card root and never moves, so physics picking keeps the hover alive.
 var _visual: Node3D
-var _tween: Tween = null
-## ROUND 46: the destination slot of the running move tween - the hand
-## layout reads it to decide whether a mid-flight card's slot moved out
-## from under it (camera refit / row re-solve -> re-target the flight)
-## or the flight still lands true (leave it alone - the old instant
-## re-layout SNAPPED mid-deal cards into the hand, cutting the deal:
-## "card appears in hand then disappear then drawing animation").
-var _tween_target_pos: Vector3 = Vector3.ZERO
-var _tween_target_rot: Vector3 = Vector3.ZERO
-## ROUND 51: the completion promise queue (see defer_flight_done) and
-## the flight's start stamp (see flight_stuck - the watchdog).
-var _flight_done: Array = []
-var _flight_t0 := 0
+## ROUND 66: THE FLIGHT HANDLE - the rebuilt tween system's unit of
+## completion. One card owns ONE current flight; the handle carries
+## the flight's own tween, its recorded targets, its OWN promise list
+## and its exactly-once gate, so:
+##   - a REPLACEMENT flight TRANSFERS the old handle's unresolved
+##     promises to the new one (they ride the new tween - a killed
+##     tween can never swallow a completion);
+##   - a DELAYED flight leaves the old one running: if it completes
+##     naturally during the delay, only ITS OWN promises fire - the
+##     old per-CARD promise list's early-fire leak (a deferral made
+##     after the delayed request firing at the OLD tween's end) is
+##     gone;
+##   - the animation director keeps the handle alive through a freed
+##     card and fires its promises (the hand ledgers can never wedge
+##     on a card freed mid-flight).
+class FlightHandle extends RefCounted:
+                                ## The flight's tween (null once ended).
+                                var tween: Tween = null
+                                ## ROUND 69: the flight's own SCHEDULED SPAN (delay + duration,
+                                ## seconds, already speed-scaled) - the animation director extends
+                                ## the watchdog by it, so a legitimately long cascade (a big group
+                                ## stagger) is never snapped mid-flight.
+                                var span_s := 0.0
+                                ## The recorded destination slot + orientation.
+                                var target_pos: Vector3 = Vector3.ZERO
+                                var target_rot: Vector3 = Vector3.ZERO
+                                ## The completion promises (see defer_flight_done).
+                                var promises: Array = []
+                                ## The exactly-once completion gate.
+                                var resolved := false
+                                ## The request stamp (the watchdog reads it).
+                                var t0 := 0
+
+                                ## EXACTLY-ONCE promise dispatch - the ONLY
+                                ## completion path (natural finish, snap, lost).
+                                func fire() -> void:
+                                                                if resolved:
+                                                                                                return
+                                                                resolved = true
+                                                                tween = null
+                                                                var cbs := promises.duplicate()
+                                                                promises = []
+                                                                for cb in cbs:
+                                                                                                cb.call()
+
+                                ## A replacement TAKES OVER an unresolved
+                                ## handle's promises (they ride the new
+                                ## flight); the old gate closes WITHOUT
+                                ## firing - a transfer, never a loss.
+                                func take_promises_of(other: FlightHandle) -> void:
+                                                                if other == null or other.resolved:
+                                                                                                return
+                                                                for cb in other.promises:
+                                                                                                promises.append(cb)
+                                                                other.promises = []
+                                                                other.resolved = true
+
+## ROUND 66: the card's CURRENT flight (the latest request owns the
+## card; null while it rests).
+var flight: FlightHandle = null
+
+## Every unresolved live flight of this card (the current one plus any
+## stray still running through a delayed take-over window - the next
+## immediate request or the take-over's first step retires them).
+var _live_flights: Array = []
+
+## The cached animation director (the view owns it; a bare card with no
+## view in its ancestry - the headless checks - runs untracked, exactly
+## the old behavior).
+var _dir: DuelTweenDirector = null
 
 var _focused := false
 var _hovered := false
@@ -580,17 +637,30 @@ func note_face(face_up: bool) -> void:
 ## Animates to a target transform; replaces any running animation so a
 ## card's animations never conflict (project spec). `instant` snaps
 ## (realtime relayouts like splitter drags).
-func animate_to(target_pos: Vector3, target_rot: Vector3, duration := 0.28, instant := false) -> void:
+func animate_to(target_pos: Vector3, target_rot: Vector3, duration := 0.28,
+                                instant := false, delay := 0.0) -> void:
                                 if instant:
-                                                                if _tween != null and _tween.is_valid():
-                                                                                                _tween.kill()
+                                                                # ROUND 66: an instant relayout ends EVERY live flight (a
+                                                                # delayed take-over stray included), lands the card on
+                                                                # the target, then resolves each handle's promises
+                                                                # EXACTLY once (the arrival ledgers drain, the gated
+                                                                # settle runs). Flights the callbacks start are
+                                                                # untouched - they land on their own.
+                                                                for i in range(_live_flights.size() - 1, -1, -1):
+                                                                                                var fh0: FlightHandle = _live_flights[i]
+                                                                                                if fh0.tween != null and fh0.tween.is_valid():
+                                                                                                                                fh0.tween.kill()
                                                                 position = target_pos
                                                                 rotation = target_rot
-                                                                # ROUND 51: an instant relayout ENDS the flight (into its final
-                                                                # state) - the completion promise resolves right here
-                                                                _fire_flight_done()
+                                                                var fired: Array = _live_flights.duplicate()
+                                                                _live_flights = []
+                                                                flight = null
+                                                                for fh in fired:
+                                                                                                fh.fire()
                                                                 return
-                                _start_move_tween(target_pos, target_rot, duration, 0.0)
+                                # ROUND 67: the trailing delay (the MOVE BURST stagger) rides
+                                # inside the ONE tracked tween (delay + flight).
+                                _start_move_tween(target_pos, target_rot, duration, 0.0, delay)
 
 
 ## ROUND 64: `rot_span` (0 < rot_span <= 1) is the FOLDED-arrival turn's
@@ -601,8 +671,10 @@ func animate_to(target_pos: Vector3, target_rot: Vector3, duration := 0.28, inst
 ## container's edge (see hand_animator._arrival_flip_span). Default 1.0
 ## = rotation and position finish together (every ordinary flight).
 func animate_arc_to(target_pos: Vector3, target_rot: Vector3, duration := 0.45,
-                                                                rot_span := 1.0) -> void:
-                                _start_move_tween(target_pos, target_rot, duration, 0.8, 0.0, rot_span)
+                                                                rot_span := 1.0, delay := 0.0) -> void:
+                                # ROUND 67: the trailing delay (the MOVE BURST stagger) rides
+                                # inside the ONE tracked tween (delay + flight).
+                                _start_move_tween(target_pos, target_rot, duration, 0.8, delay, rot_span)
 
 
 ## ROUND 47: a resort glide (MSG_SHUFFLE_HAND / hand re-slot): a smooth
@@ -625,12 +697,13 @@ func animate_shuffle_to(target_pos: Vector3, target_rot: Vector3,
 func animate_deal_from(spawn_pos: Vector3, spawn_rot: Vector3, target_pos: Vector3,
                                                                 target_rot: Vector3, duration := 0.42, delay := 0.0,
                                                                 rot_span := 1.0) -> void:
-                                if _tween != null and _tween.is_valid():
-                                                                _tween.kill()
+                                # ROUND 66: the deal ALWAYS takes the card over at once (the
+                                # old flights die here, their unresolved promises transfer)
+                                # - force_replace carries the rule even for a staggered deal
                                 position = spawn_pos
                                 rotation = spawn_rot
                                 _base_y = target_pos.y
-                                _start_move_tween(target_pos, target_rot, duration, 0.55, delay, rot_span)
+                                _start_move_tween(target_pos, target_rot, duration, 0.55, delay, rot_span, true)
 
 
 
@@ -642,8 +715,16 @@ func animate_deal_from(spawn_pos: Vector3, spawn_rot: Vector3, target_pos: Vecto
 ## the flip starts (the caller gates it) - the audience side sees the
 ## art the moment the card passes edge-on.
 func animate_flip_180(end_rot: Vector3, duration := 0.45) -> void:
-                                if _tween != null and _tween.is_valid():
-                                                                _tween.kill()
+                                # ROUND 69: the flip scales with the playback speed; at INSTANT it
+                                # lands immediately (the rotation snaps, the promises fire once)
+                                var scale := _view_scale()
+                                if scale <= 0.005:
+                                                _land_immediately(position, end_rot)
+                                                return
+                                duration = maxf(duration * scale, 0.016)
+                                # ROUND 66: the flip replaces the running flight (its promises
+                                # transfer); the pure-rotation tween rides its own handle
+                                var fh := _begin_flight(position, end_rot)
                                 var end_q := Quaternion.from_euler(end_rot)
                                 var st := {"init": false, "q": Quaternion.from_euler(rotation)}
                                 var step := func(t: float) -> void:
@@ -652,78 +733,229 @@ func animate_flip_180(end_rot: Vector3, duration := 0.45) -> void:
                                                                                                 st["init"] = true
                                                                 var q: Quaternion = (st["q"] as Quaternion).slerp(end_q, t)
                                                                 rotation = q.get_euler()
-                                _tween_target_pos = position
-                                _tween_target_rot = end_rot
-                                _flight_t0 = Time.get_ticks_msec()
-                                _tween = create_tween()
-                                _tween.set_trans(Tween.TRANS_CUBIC)
-                                _tween.set_ease(Tween.EASE_IN_OUT)
-                                _tween.tween_method(step, 0.0, 1.0, duration)
-                                _tween.finished.connect(func() -> void:
+                                var tw := create_tween()
+                                tw.set_trans(Tween.TRANS_CUBIC)
+                                tw.set_ease(Tween.EASE_IN_OUT)
+                                tw.tween_method(step, 0.0, 1.0, duration)
+                                fh.tween = tw
+                                var fh_c := fh
+                                tw.finished.connect(func() -> void:
+                                                                if fh_c.resolved:
+                                                                                                return
                                                                 rotation = end_rot
-                                                                _fire_flight_done()
+                                                                _flight_finished(fh_c)
                                 )
+                                _register_flight(tw, fh)
 
 
-## ROUND 51: the FLIGHT-COMPLETION PROMISE. The hand-add's phase 2
-## (the resort that must follow the add's phase-1 flight "directly
-## after completing that animation") is queued here instead of a
-## floating timer: the callback fires when the CURRENT flight really
-## finishes. A flight that gets REPLACED (retargeted / re-aimed by a
-## relayout or the reveal) keeps the promise alive - the callbacks ride
-## the new tween and fire at ITS end; an instant snap resolves it at
-## once. Exactly-once semantics: fired only from the finished handler
-## or the snap, never inside a kill path (no reentrancy).
+## ROUND 66: the FLIGHT-COMPLETION PROMISE - per FLIGHT now, not per
+## card: the callback rides the CURRENT flight (the latest request)
+## and fires at ITS end; a replaced flight's unresolved promises
+## TRANSFER to the replacing one (the callbacks ride the new tween);
+## an instant snap resolves everything at once. Exactly-once
+## semantics: fired only from the handle's gate, never inside a kill
+## path (no reentrancy).
 func defer_flight_done(cb: Callable) -> void:
-                                if not is_animating():
-                                                                cb.call()
-                                                                return
-                                _flight_done.append(cb)
-
-func _fire_flight_done() -> void:
-                                if _flight_done.is_empty():
-                                                                return
-                                var cbs := _flight_done.duplicate()
-                                _flight_done.clear()
-                                for cb in cbs:
+                                if is_animating():
+                                                                flight.promises.append(cb)
+                                else:
                                                                 cb.call()
 
-## ROUND 51: the stuck-flight watchdog query - a flight that has been
-## "running" for seconds without completing is wedged (the "frozen or
-## cutted before finishing ... fixed only by new event" report). The
-## view's process loop asks this every frame and snaps the card into
-## its correct final state (finish_flight_now) - every animation ENDS
-## in its final state, whatever interrupted it.
+## ROUND 51/66: the stuck-flight watchdog query - a flight that has
+## been running for seconds without completing is wedged. THE
+## ANIMATION DIRECTOR's per-frame sweep is the one authority now
+## (every tracked channel, not just the card slots); this query stays
+## for the diagnostic panel and the bare-card fallback.
 func flight_stuck() -> bool:
-                                return is_animating() and Time.get_ticks_msec() - _flight_t0 > 4000
+                                return is_animating() and Time.get_ticks_msec() - flight.t0 > 4000
 
 
-## ROUND 51: the watchdog's resolution - kill the wedged flight and
-## land the card at its recorded target (the position it was always
-## flying to), then resolve the completion promise.
+## ROUND 51/66: the watchdog's / the skip pass's resolution - kill the
+## wedged flight and land the card at its recorded target (the
+## position it was always flying to), then resolve the completion
+## promise (exactly once).
 func finish_flight_now() -> void:
-                                if _tween != null and _tween.is_valid():
-                                                                _tween.kill()
-                                                                _tween = null
-                                if _tween_target_pos != Vector3.ZERO:
-                                                                position = _tween_target_pos
-                                if _tween_target_rot != Vector3.ZERO:
-                                                                rotation = _tween_target_rot
-                                                                _base_y = position.y
-                                _fire_flight_done()
+                                var fh := flight
+                                if fh == null or fh.resolved:
+                                                                return
+                                if fh.tween != null and fh.tween.is_valid():
+                                                                fh.tween.kill()
+                                _snap_flight(fh)
+                                _flight_finished(fh)
+                                # ROUND 66: a take-over stray (the delayed pair's old
+                                # flight) dies with the group - its own promises fire
+                                # too (they must not ride a FINISHED flight), each
+                                # exactly once through its own handle's gate.
+                                for i in range(_live_flights.size() - 1, -1, -1):
+                                                                var other: FlightHandle = _live_flights[i]
+                                                                if other.tween != null and other.tween.is_valid():
+                                                                                                other.tween.kill()
+                                                                other.fire()
+                                                                _live_flights.remove_at(i)
+
+## ROUND 69: THE ANIMATION SPEED SCALE lookup (lazy, cached): the
+## view owns the factor (the duel settings' Instant / Fast / Normal /
+## Slow list); a bare card with no view in its ancestry (the headless
+## checks) runs at 1.0 - the raw spans, exactly the old behavior.
+var _scale_view: DuelView3D = null
+
+func _view_scale() -> float:
+                                if _scale_view != null and is_instance_valid(_scale_view):
+                                                return _scale_view.anim_speed_scale
+                                var node := get_parent()
+                                while node != null:
+                                                var dv := node as DuelView3D
+                                                if dv != null:
+                                                                _scale_view = dv
+                                                                return _scale_view.anim_speed_scale
+                                                node = node.get_parent()
+                                return 1.0
+
+## ROUND 69: the INSTANT LANDING - every flight-bearing entry point
+## (animate_to / animate_arc_to / animate_shuffle_to / animate_deal_from
+## / animate_flip_180) collapses to this at Instant playback: the card
+## lands on its target AT ONCE and every live handle's promises fire
+## EXACTLY ONCE - the completion ledgers drain, nothing visibly tweens.
+func _land_immediately(target_pos: Vector3, target_rot: Vector3) -> void:
+                                for i in range(_live_flights.size() - 1, -1, -1):
+                                                var fh0: FlightHandle = _live_flights[i]
+                                                if fh0.tween != null and fh0.tween.is_valid():
+                                                                fh0.tween.kill()
+                                position = target_pos
+                                rotation = target_rot
+                                _base_y = position.y
+                                var fired: Array = _live_flights.duplicate()
+                                _live_flights = []
+                                flight = null
+                                for fh in fired:
+                                                fh.fire()
+
+## ROUND 66: the ANIMATION DIRECTOR lookup (lazy, cached): the view
+## owns the director; a bare card with no view in its ancestry (the
+## headless checks) runs untracked - exactly the old behavior.
+func _director() -> DuelTweenDirector:
+                                if _dir != null and is_instance_valid(_dir):
+                                                                return _dir
+                                var node := get_parent()
+                                while node != null:
+                                                                var dv := node as DuelView3D
+                                                                if dv != null and dv.anim != null and is_instance_valid(dv.anim):
+                                                                                                _dir = dv.anim
+                                                                                                return _dir
+                                                                node = node.get_parent()
+                                return null
+
+
+## ROUND 66: opens a NEW flight - the latest request owns the card.
+## `replace_now`: an IMMEDIATE replacement kills every other live
+## flight and TRANSFERS its unresolved promises into the new handle;
+## a DELAYED request leaves the old one running (the delayed
+## take-over: the old flight animates through the delay, the new
+## flight's first step kills whatever is left of it). A real flight
+## also releases a tracked board-level animation on the same card
+## (the attack lunge snaps back to rest first) - exactly ONE motion
+## owns the transform.
+func _begin_flight(target_pos: Vector3, target_rot: Vector3,
+                                                                replace_now := true) -> FlightHandle:
+                                var fh := FlightHandle.new()
+                                fh.target_pos = target_pos
+                                fh.target_rot = target_rot
+                                fh.t0 = Time.get_ticks_msec()
+                                flight = fh
+                                _live_flights.append(fh)
+                                if replace_now:
+                                                                _retire_other_flights(fh)
+                                var dir := _director()
+                                if dir != null:
+                                                                dir.kill_key(self, &"lunge")
+                                return fh
+
+
+## Kills every OTHER unresolved live flight of this card, transferring
+## its promises into `keep` (a transfer, never a loss - a killed
+## tween's completion rides the replacing flight).
+func _retire_other_flights(keep: FlightHandle) -> void:
+                                for i in range(_live_flights.size() - 1, -1, -1):
+                                                                var fh: FlightHandle = _live_flights[i]
+                                                                if fh == keep:
+                                                                                                continue
+                                                                if fh.resolved:
+                                                                                                _live_flights.remove_at(i)
+                                                                                                continue
+                                                                if fh.tween != null and fh.tween.is_valid():
+                                                                                                fh.tween.kill()
+                                                                keep.take_promises_of(fh)
+                                                                _live_flights.remove_at(i)
+
+
+## The flight's completion bookkeeping (every resolution path ends
+## here): the handle leaves the live list, the card's current pointer
+## clears, the promises fire EXACTLY once.
+func _flight_finished(fh: FlightHandle) -> void:
+                                for i in range(_live_flights.size() - 1, -1, -1):
+                                                                if _live_flights[i] == fh:
+                                                                                                _live_flights.remove_at(i)
+                                if flight == fh:
+                                                                flight = null
+                                fh.fire()
+
+
+## The final-transform snap (the skip / watchdog / lunge-release
+## paths): lands the card on the flight's recorded targets.
+func _snap_flight(fh: FlightHandle) -> void:
+                                if fh == null:
+                                                                return
+                                if fh.target_pos != Vector3.ZERO:
+                                                                position = fh.target_pos
+                                if fh.target_rot != Vector3.ZERO:
+                                                                rotation = fh.target_rot
+                                _base_y = position.y
+
+
+## Registers the flight's tween with the ANIMATION DIRECTOR (the ONE
+## registry the sequence barrier reads): channel flights, the final-
+## transform snap for the skip / watchdog paths, and the handle's
+## exactly-once promise fire as the payload - a card freed mid-flight
+## can no longer wedge the hand ledgers (the director keeps the handle
+## alive and fires it).
+func _register_flight(tw: Tween, fh: FlightHandle) -> void:
+                                var dir := _director()
+                                if dir == null:
+                                                                return
+                                var card_ref := self
+                                var fh_c := fh
+                                var snap := func() -> void:
+                                                                if is_instance_valid(card_ref):
+                                                                                                card_ref._snap_flight(fh_c)
+                                dir.track(tw, DuelTweenDirector.CH_FLIGHTS, self, snap, &"",
+                                                                Callable(fh, "fire"), fh.span_s)
+
 
 func _start_move_tween(target_pos: Vector3, target_rot: Vector3, duration: float,
-                                                                arc_height: float, delay := 0.0, rot_span := 1.0) -> void:
-                                # ROUND 49: a DELAYED tween does NOT kill the running flight at
-                                # creation - the flight keeps animating through the delay (a
-                                # delayed resort created mid-flight used to freeze the card in
-                                # mid-air for the whole delay window). Only an IMMEDIATE tween
-                                # replaces the running one; a delayed one takes over from
-                                # wherever the card is when its delay ends (the old flight is
-                                # killed at that moment, by the first step call below).
-                                var prev := _tween
-                                if delay <= 0.0 and prev != null and prev.is_valid():
-                                                                prev.kill()
+                                                                arc_height: float, delay := 0.0, rot_span := 1.0,
+                                                                force_replace := false) -> void:
+                                # ROUND 69: THE SPEED SCALE - every flight's duration AND delay scale
+                                # with the duel settings' playback speed (Instant / Fast / Normal /
+                                # Slow); at INSTANT the flight collapses to the immediate landing
+                                # (the card snaps to its target, every promise fires exactly once).
+                                var scale := _view_scale()
+                                if scale <= 0.005:
+                                                                _land_immediately(target_pos, target_rot)
+                                                                return
+                                duration = maxf(duration * scale, 0.016)
+                                delay = maxf(delay * scale, 0.0)
+                                # ROUND 66: the flight REQUEST. An IMMEDIATE flight (no delay, or a
+                                # forced replacement - the deal) takes the card over at once:
+                                # every other live flight dies, its unresolved promises transfer.
+                                # A DELAYED flight leaves the old one animating through the delay
+                                # (the delayed take-over) and kills what is left of it at its
+                                # FIRST step - from wherever the card REALLY is at that moment
+                                # (the lazy start capture, ROUND 49 kept).
+                                var replace_now: bool = force_replace or delay <= 0.0
+                                var fh := _begin_flight(target_pos, target_rot, replace_now)
+                                # ROUND 69: the flight's own scheduled span (scaled) - the director's
+                                # per-entry watchdog budget (a 2.0 s stagger cascade must never snap).
+                                fh.span_s = delay + duration
                                 # ROUND 64: the FOLDED turn's share of the road (see
                                 # animate_deal_from / animate_arc_to). The deal's horizontal
                                 # progress is LINEAR in the tween's parameter t (the quadratic
@@ -737,9 +969,6 @@ func _start_move_tween(target_pos: Vector3, target_rot: Vector3, duration: float
                                 var span: float = float(rot_span) \
                                                                 if float(rot_span) > 0.0 and float(rot_span) <= 1.0 \
                                                                 else 1.0
-                                _flight_t0 = Time.get_ticks_msec()
-                                _tween_target_pos = target_pos
-                                _tween_target_rot = target_rot
                                 # ROUND 49: the flight's START is captured LAZILY - when the
                                 # tween actually RUNS (after its delay), never at creation time.
                                 # A delayed tween (an add's phase-2 resort glide, a staggered
@@ -754,7 +983,7 @@ func _start_move_tween(target_pos: Vector3, target_rot: Vector3, duration: float
                                 var end_q := Quaternion.from_euler(target_rot)
                                 var st := {
                                                                 "init": false,
-                                                                "prev": prev,
+                                "retire": delay > 0.0,
                                                                 "pos": position,
                                                                 "rot": rotation,
                                                                 "mid": position.lerp(target_pos, 0.5) + Vector3(0, arc_height, 0),
@@ -762,11 +991,19 @@ func _start_move_tween(target_pos: Vector3, target_rot: Vector3, duration: float
                                 }
                                 var step := func(t: float) -> void:
                                                                 if not st["init"]:
-                                                                                                # the delayed take-over: the OLD flight (if any
-                                                                                                # survived the delay) dies NOW, not at creation
-                                                                                                var old := st["prev"] as Tween
-                                                                                                if old != null and old.is_valid():
-                                                                                                                                old.kill()
+                                                                                                # ROUND 68: ONLY a DELAYED flight takes over at its first
+                                                                                                # step (the old one kept animating through the delay). An
+                                                                                                # IMMEDIATE flight retired the others AT CREATION - its
+                                                                                                # first step runs a frame LATER, and the old code re-ran
+                                                                                                # the retire there, killing a delayed take-over flight
+                                                                                                # created in the SAME frame: the new request's promises
+                                                                                                # transferred to the OLD flight and fired at the old
+                                                                                                # tween's end (the early-fire leak; is_animating() read
+                                                                                                # false while the delayed flight sat unstarted, so every
+                                                                                                # waiter loop broke one frame in and callers read the
+                                                                                                # hand as settled mid-take-over).
+                                                                                                if st["retire"]:
+                                                                                                                _retire_other_flights(fh)
                                                                                                 st["pos"] = position
                                                                                                 st["rot"] = rotation
                                                                                                 st["mid"] = (st["pos"] as Vector3).lerp(target_pos, 0.5) \
@@ -783,17 +1020,22 @@ func _start_move_tween(target_pos: Vector3, target_rot: Vector3, duration: float
                                                                 var rt: float = clampf(t / span, 0.0, 1.0)
                                                                 var q: Quaternion = (st["q"] as Quaternion).slerp(end_q, rt)
                                                                 rotation = q.get_euler()
-                                _tween = create_tween()
+                                var tw := create_tween()
                                 if delay > 0.0:
-                                                                _tween.tween_interval(delay)
-                                _tween.set_trans(Tween.TRANS_CUBIC)
-                                _tween.set_ease(Tween.EASE_OUT)
-                                _tween.tween_method(step, 0.0, 1.0, duration)
-                                _tween.finished.connect(func() -> void:
+                                                                tw.tween_interval(delay)
+                                tw.set_trans(Tween.TRANS_CUBIC)
+                                tw.set_ease(Tween.EASE_OUT)
+                                tw.tween_method(step, 0.0, 1.0, duration)
+                                fh.tween = tw
+                                var fh_c := fh
+                                tw.finished.connect(func() -> void:
+                                                                if fh_c.resolved:
+                                                                                                return
                                                                 position = target_pos
                                                                 rotation = target_rot
-                                                                _fire_flight_done()
+                                                                _flight_finished(fh_c)
                                 )
+                                _register_flight(tw, fh)
 
 
 func set_hover(on: bool) -> void:
@@ -823,7 +1065,7 @@ func _apply_lift() -> void:
                                 # position still fires a transform notification, the Area3D
                                 # re-syncs and Godot's physics picking drops the hover (the
                                 # enter -> exit flicker that killed the hover preview)
-                                if _tween == null or not _tween.is_valid():
+                                if not is_animating():
                                                                 if not is_equal_approx(position.y, _base_y):
                                                                                                 position.y = _base_y
                                 # the LIFT moves the visible card body ONLY - never the picking
@@ -841,12 +1083,12 @@ func set_base_y(y: float) -> void:
 
 
 func is_animating() -> bool:
-                                return _tween != null and _tween.is_valid()
+                                return flight != null and not flight.resolved
 
 
-## ROUND 46: the running flight's destination slot (ZERO when none).
+## ROUND 46/66: the running flight's destination slot (ZERO when none).
 func tween_target() -> Vector3:
-                                return _tween_target_pos if is_animating() else Vector3.ZERO
+                                return flight.target_pos if is_animating() else Vector3.ZERO
 
 
 ## ROUND 46: re-aims a RUNNING flight at a new slot (the old slot moved:
@@ -908,7 +1150,8 @@ func _refresh_state_overlay_quads(show: bool) -> void:
                                                                 _state_overlay_back.visible = show and not _front_up
 
 
-## One-shot color flash (used by VFX hooks).
+## One-shot color flash (used by VFX hooks). ROUND 66: tracked in
+## the fx channel - the skip pass can snap it out.
 func flash(color: Color) -> void:
                                 var mat := _glow.material_override as StandardMaterial3D
                                 if _select_pulse != null and _select_pulse.is_valid():
@@ -920,12 +1163,28 @@ func flash(color: Color) -> void:
                                                                 if selectable:
                                                                                                 _update_highlight()
                                 )
+                                var dir := _director()
+                                if dir != null:
+                                                                var card_ref := self
+                                                                var restore := func() -> void:
+                                                                                                if is_instance_valid(card_ref):
+                                                                                                                                card_ref._update_highlight()
+                                                                dir.track(tw, DuelTweenDirector.CH_FX, self, restore, &"flash")
 
 
 ## Brief pile wiggle (deck shuffle feedback): rotates the card around
 ## its up axis and back. Never interrupts a real movement animation.
 func play_wiggle(strength := 0.35, duration := 0.5) -> void:
-                                if _tween != null and _tween.is_valid():
+                                # R73 - P5: the wiggle scales with the ONE speed value, and it is a
+                                # TRACKED director entry now (CH_BOARD): the pile shuffle is a REAL
+                                # awaited animation - the barrier (and the chain's draw dependency)
+                                # sees it, and the skip pass snaps it (rule E1 of the rebuild spec).
+                                var scale := _view_scale()
+                                if scale <= 0.005:
+                                                                return
+                                duration = maxf(duration * scale, 0.016)
+                                var base_rot := rotation
+                                if is_animating():
                                                                 return
                                 var tw := create_tween().set_loops(2)
                                 tw.tween_property(self, "rotation:y", rotation.y + strength, duration * 0.25) \
@@ -934,3 +1193,12 @@ func play_wiggle(strength := 0.35, duration := 0.5) -> void:
                                                                                                 .set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
                                 tw.tween_property(self, "rotation:y", rotation.y, duration * 0.25) \
                                                                                                 .set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+                                # R73: tracked so the barrier / skip pass see the shuffle
+                                var dir := _director()
+                                if dir != null and is_instance_valid(dir):
+                                                                var card_ref := self
+                                                                var snap := func() -> void:
+                                                                                if is_instance_valid(card_ref):
+                                                                                                card_ref.rotation = base_rot
+                                                                dir.track(tw, DuelTweenDirector.CH_BOARD, self, snap, &"", Callable(),
+                                                                                duration * 2.0)

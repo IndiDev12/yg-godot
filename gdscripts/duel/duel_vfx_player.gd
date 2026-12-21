@@ -57,6 +57,19 @@ func refresh_customs() -> void:
 		_load_customs()
 
 
+## ROUND 66: the lazy animation-director lookup - the vfx player hangs
+## off the view's fx root, so the climb finds the view's registry; a
+## bare player runs untracked exactly as before.
+func _dir() -> DuelTweenDirector:
+		var node := get_parent()
+		while node != null:
+				var dv := node as DuelView3D
+				if dv != null and dv.anim != null and is_instance_valid(dv.anim):
+						return dv.anim
+				node = node.get_parent()
+		return null
+
+
 ## Plays the event VFX at a card's world position.
 func play_on_card(event: StringName, world_pos: Vector3, world_rot := Vector3.ZERO) -> void:
 		if _custom_cache.has(event):
@@ -73,11 +86,18 @@ func _play_custom(packed: PackedScene, world_pos: Vector3) -> void:
 		inst.global_position = world_pos + Vector3(0, 0.5, 0)
 		if inst.has_method("play"):
 				inst.call("play")
-		var timer := get_tree().create_timer(CUSTOM_LIFETIME)
-		timer.timeout.connect(func():
-				if is_instance_valid(inst):
-						inst.queue_free()
-		)
+		# ROUND 66: a MANAGED lifetime delay (channel fx) - the skip pass
+		# frees the scene instantly instead of leaving it behind
+		var inst_ref := inst
+		var free_inst := func() -> void:
+				if is_instance_valid(inst_ref):
+						inst_ref.queue_free()
+		var dir := _dir()
+		if dir != null:
+				dir.delay(CUSTOM_LIFETIME, DuelTweenDirector.CH_FX, free_inst)
+		else:
+				var timer := get_tree().create_timer(CUSTOM_LIFETIME)
+				timer.timeout.connect(free_inst)
 
 
 ## Built-in VFX: a colored plane rising above the card while it fades
@@ -104,4 +124,12 @@ func play_builtin(event: StringName, world_pos: Vector3, _world_rot := Vector3.Z
 		tween.tween_property(mat, "albedo_color:a", 0.85, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tween.tween_property(mat, "albedo_color:a", 0.0, 0.5).set_delay(0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tween.tween_property(quad, "global_position", world_pos + Vector3(0, 1.5, 0), 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		# ROUND 66: the quad rides the fx channel (the skip pass can free it)
+		var quad_ref := quad
+		var free_quad := func() -> void:
+				if is_instance_valid(quad_ref):
+						quad_ref.queue_free()
+		var fdir := _dir()
+		if fdir != null:
+				fdir.track(tween, DuelTweenDirector.CH_FX, quad, free_quad)
 		tween.chain().tween_callback(quad.queue_free)

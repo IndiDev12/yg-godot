@@ -348,6 +348,13 @@ func set_perspective(p: int, _animate := true) -> void:
 				_update_hand_row_shift(cam)
 				_clip_near_hand_row()
 				view._layout_hands(true)
+				# R73 - T4: the swing re-faces BOTH rows' hand cards - the held /
+				# riding rows (queued departures / an active group / a queued shuffle
+				# or confirm) never got a face refresh before, so the previously-far
+				# side stayed COVERED toward the new viewer (the self-mode
+				# "current player's cards black out on view switch" report).
+				view._refresh_hand_faces(0)
+				view._refresh_hand_faces(1)
 				# ROUND 46: the texts re-solve for the swung camera
 				view._refresh_field_text_scales()
 				view._update_projected_badges()

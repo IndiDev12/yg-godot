@@ -191,10 +191,11 @@ func unreveal_hand_cards(p: int) -> float:
 								else:
 												cview.animate_flip_180(row_rot, dur)
 												cview.set_base_y(cview.position.y)
-				# flip the quads back mid-rotation (the cards are edge-on then),
-				# free the reveal set and return the normal hover / preview rights
-				var timer := view.get_tree().create_timer(dur * 0.45)
-				timer.timeout.connect(func() -> void:
+				# ROUND 66: the face restore is a MANAGED DELAY (channel timers):
+				# the sequence barrier SEES it - a later event can never land on a
+				# mid-flip reveal - and the skip pass restores the faces instantly
+				# (the old uncancellable SceneTreeTimer was invisible to it).
+				var restore_faces := func() -> void:
 								if not is_instance_valid(view) or view.state == null:
 												return
 								var done: Array = []
@@ -207,8 +208,69 @@ func unreveal_hand_cards(p: int) -> float:
 												if cview != null and is_instance_valid(cview):
 																cview.note_face(view._face_visible(card, C.LOCATION_HAND))
 																view._update_view_flags(card, cview)
-				)
+				var dir: DuelTweenDirector = view.anim
+				if dir != null and is_instance_valid(dir):
+								dir.delay(dur * 0.45, DuelTweenDirector.CH_TIMERS, restore_faces)
+				else:
+								var timer := view.get_tree().create_timer(dur * 0.45)
+								timer.timeout.connect(restore_faces)
 				return dur
+
+
+## R73 - T4: re-face EVERY hand card of side p after a PERSPECTIVE
+## SWING (self mode). The layout's laid pass refreshes faces only for
+## non-animating cards and its HOLD/RIDE path never touches them - a
+## held row (queued departures / an active group / a queued shuffle or
+## confirm - exactly the state during a mid-flow select prompt) kept
+## the previously-FAR side COVERED toward the new viewer: the
+## "current player's card textures black out on view switch" report.
+## Turning a face ON is always safe (T3); turning one OFF defers to the
+## flight's completion (the blackout rule).
+func refresh_hand_faces(p: int) -> void:
+								if p < 0 or p > 1 or not is_instance_valid(view) or view.state == null:
+												return
+								var hand: Array = view.state.zones[p][C.LOCATION_HAND]
+								var row: HBox3D = view._hand_rows[p] if p < view._hand_rows.size() else null
+								for card in hand:
+												if card == null:
+																continue
+												# a pending card's own presentation event owns it
+												if view._pending_hand_cards.has(card):
+																continue
+												var cview: DuelCardView = view._views.get(card, null)
+												if cview == null or not is_instance_valid(cview):
+																continue
+												# a view flying OUT of the hand keeps its course
+												if cview.is_animating() and cview.loc != C.LOCATION_HAND:
+																continue
+												var want_up := view._face_visible(card, C.LOCATION_HAND) \
+																				or view._revealed_cards.has(card)
+												cview.face_visible = want_up
+												if want_up:
+																# ON is safe mid-anything; bind the art (or the themed cover)
+																# FIRST so the quad never shows unbound
+																if cview.face_texture == null:
+																				view._ensure_face_noblock(cview)
+																cview.note_face(true)
+												else:
+																if cview.is_animating():
+																				# OFF defers to the flight's own completion (T3)
+																				var fv := cview
+																				var fcard = card
+																				var fview = view
+																				fv.defer_flight_done(func() -> void:
+																								if not is_instance_valid(fv) or fv.loc != C.LOCATION_HAND:
+																												return
+																								if not is_instance_valid(fview) or fview.state == null:
+																												return
+																								fv.note_face(fview._face_visible(fcard, C.LOCATION_HAND))
+																				)
+																else:
+																				cview.note_face(false)
+												# land the resting rotation at once (the per-frame loop holds it
+												# afterwards); a card in the live reveal set keeps its reveal pose
+												if not cview.is_animating() and row != null:
+																cview.rotation = view._hand_card_rotation(p, card, row)
 
 
 func cam_to_row(p: int, row: HBox3D) -> Vector3:

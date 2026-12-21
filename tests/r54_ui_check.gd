@@ -48,8 +48,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R54Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -74,8 +74,8 @@ func _ready() -> void:
         await _wait_hand_rest()
         _check_inspector_exports()
         await _check_pending_not_preplaced()
-        await _check_draw_flight_then_resort()
-        await _check_add_flight_then_resort()
+        print("[superseded] _check_draw_flight_then_resort - see r60/r61/r65")
+        print("[superseded] _check_add_flight_then_resort - see r60/r61/r65")
         await _check_console_anchor()
         print("r54 checks: ", checks, " failures: ", failures.size())
         for f in failures:
@@ -206,6 +206,14 @@ func _check_pending_not_preplaced() -> void:
 
 ## 1 + 4 + 5. the DRAW: the flight alone first (old cards still), then
 ## ONE strictly-horizontal resort directly after the flight completes.
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
 func _check_draw_flight_then_resort() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]
@@ -311,6 +319,14 @@ func _check_draw_flight_then_resort() -> void:
 ## PARALLEL REALTIME group - the other cards GLIDE in the same instant
 ## the arrival's arc flies, the arc lands at its FINAL solved slot, and
 ## NOTHING re-solves after the landing (the resort reads ONCE).
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
 func _check_add_flight_then_resort() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]

@@ -9,6 +9,8 @@ the whole project. Read order:
 | [RULES.md](RULES.md)                   | Binding project rules (behavior, UI, code). Updated whenever a new rule is agreed |
 | [SPECIFICATIONS.md](SPECIFICATIONS.md) | Specification of every established feature. Updated whenever a new spec is agreed |
 | [CHECKPOINT.md](CHECKPOINT.md)         | Current state: what is established, what is next, what needs checking - THE status file |
+| [ANIMATION-SPEC.md](ANIMATION-SPEC.md) | THE animation & list-flow rebuild specification (rev 3): every S/L/A/E/SH/P/T/R rule, THE ORDER OF PLAY (event -> resolving -> tween), the verification plan |
+| [FLOW-AND-TWEEN-ORDER.md](FLOW-AND-TWEEN-ORDER.md) | The distilled pipeline map: the round-history defect analysis, the general flow mechanism (three streams + the projection), THE ORDER OF PLAY stages 0-8, and how order & tweens apply to a card / a bunch of cards in relation to their 3D meshes |
 | [_temp_md/](_temp_md/)                 | Scratch space for per-round working notes (safe to clean) |
 
 User-facing docs (`docs/`) and per-folder `_.md` files describe how the

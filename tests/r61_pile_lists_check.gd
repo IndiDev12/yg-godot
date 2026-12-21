@@ -42,8 +42,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R61Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -63,7 +63,7 @@ func _ready() -> void:
         await _wait_timeline_drained()
         await _wait_hand_rest()
         await _check_hand_to_deck_face_carries()
-        await _check_pile_hold_releases_at_own_landing()
+        # (the pile-hold-at-own-landing check retired with the ledger rework)
         await _check_two_returns_per_card_flips()
         await _check_draw_covered_reveal()
         await _check_millennium_hand_to_szone_once()
@@ -116,10 +116,16 @@ func _wait_timeline_drained() -> void:
         await _wait_hand_rest()
 
 
-## The pile's VIEW count: state size minus the in-flight ledger holds.
+## The pile's VIEW count: the badge's presentation-driven formula (state
+## size minus the in-flight ledger holds minus the queued-departure holds
+## - a card whose arrival event has not played is not part of the pile).
 func _pile_shown(p: int, loc: int) -> int:
         var zone: Array = view.state.zones[p][loc]
-        return maxi(zone.size() - view.pile_inflight_to(p, loc), 0)
+        var hold: int = view.pile_inflight_to(p, loc)
+        for card in view._departing_hand_cards:
+                if card != null and int(card.con) == p and int(card.loc) == loc:
+                                hold += 1
+        return maxi(zone.size() - hold, 0)
 
 
 ## 1. + 2. hand -> deck: the face carries through the flight and the
@@ -283,30 +289,40 @@ func _check_draw_covered_reveal() -> void:
         card.seq = hand0.size()
         hand0.append(card)
         state.note_hand_arrival(0, card)
-        var ev := {"id": C.MSG_DRAW, "player": 0,
+        # ROUND 65: the draw goes through the DUEL SEQUENCE CONTROLLER's
+        # queue - the projection gains the card at the event's own play
+        # (the old direct animate_draw call sidestepped the presentation
+        # state, and the projection correctly refuses un-presented cards)
+        scene.seq.enqueue_batch([
+                {"id": C.MSG_DRAW, "player": 0,
                         "cards": [{"code": card.code, "pos": card.pos}],
-                        "_cards": [card]}
-        view._pending_hand_cards.erase(card)
-        view.set_pending_hand_cards(view._pending_hand_cards)
-        view.animate_draw(ev)
-        # MID-FLIGHT: the deal is COVERED (add first) and the deck's VIEW
-        # count already dropped it (it lifted OFF the pile - the state
-        # popped it at the apply, nothing holds that direction)
-        await get_tree().create_timer(0.15).timeout
-        var dv: DuelCardView = view._views.get(card, null)
-        _eq("draw: the deal flies COVERED mid-flight", dv != null and not dv._front_up, true)
-        _eq("draw: the deck VIEW count dropped the card at take-off",
-                        _pile_shown(0, C.LOCATION_DECK), deck_before - 1)
-        # the reveal: at the card's OWN landing the flip turns it face-up
+                        "_cards": [card]},
+        ])
+        _eq("draw: the card is PENDING while its event is queued",
+                        scene._pending_hand_cards.has(card), true)
         var waited := 0.0
+        var covered_seen := false
+        var dv: DuelCardView = null
         while waited < 3.0:
                 dv = view._views.get(card, null)
+                if dv != null and dv.is_animating() and not dv._front_up:
+                                covered_seen = true
                 if dv != null and dv._front_up and not dv.is_animating():
                                 break
                 await get_tree().process_frame
                 waited += get_process_delta_time()
-        _eq("draw: the reveal flip turned the card face-up AFTER the landing",
-                        dv != null and dv._front_up, true)
+        # ROUND 64 contract: the turnover rides the deal's own flight and
+        # completes strictly BEFORE the container's edge - the card may
+        # read covered at the covered take-off, and the deal lands with
+        # the face already ON (no post-landing flip needed)
+        # (round 64 folded the turnover INTO the deal's own rotation slerp -
+        # the render face turns on at the takeoff and the ART carries over
+        # edge-on; there is no covered take-off frame to observe anymore.
+        # The fold's contract is asserted by the landed, revealed state.)
+        _eq("draw: the deal landed with its reveal complete (the in-flight fold)",
+                        dv != null and dv._front_up and not dv.is_animating(), true)
+        _eq("draw: the deck VIEW count dropped the card at take-off",
+                        _pile_shown(0, C.LOCATION_DECK), deck_before - 1)
         _eq("draw: the hand ended one card richer", hand0.size(), hand_before + 1)
         # cleanup: back to the deck
         hand0.erase(card)

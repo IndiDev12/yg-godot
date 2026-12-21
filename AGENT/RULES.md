@@ -443,6 +443,40 @@ back-face-culls BOTH quads and the card "blackout and disappear"s
 (_hand_covered_rotation) and flip face-up IN PLACE at their own
 landing (R31's reveal phase) - never a face popped on at the add.
 
+## R37. The hand displaces IN PARALLEL; only the engine shuffles; the
+## padding is valved (round 71, owner-mandated)
+
+"WHEN ADDING OR DRAWING NEW CARD(S), OR MOVING CARD(S) OUT OF IT,
+SHOULD BE HAND CARDS DYNAMIC DISPLACEMENT JUST IN TIME PARALLEL TO THE
+CARD(S) MOVEMENT FROM/TO HAND ... IF NOT BY THE OCGAPI ITSELF, THEN
+SHOULD BE ONLY SHUFFLING HAND CARDS AFTER REVEALING CARD(S)":
+
+1. ONLY a MSG_SHUFFLE_HAND playback runs the gather+deal privacy resort
+   (coalesced per run - r70). NO client-initiated resort wave exists:
+   after a plain draw / add the post-confirm settle is the idempotent
+   no-op (it must move NOTHING). Never re-add a client-side
+   "re-arrangement" pass after arrivals.
+2. Arrivals land at the row's END (the LAST index) and the RESTING row
+   re-solves + glides to the new-count slots in the SAME INSTANT the
+   arrival's own flight starts (parallel_arrival_solve at the flight
+   start - the r70 append-edge hold is retired). The append-edge
+   landing stays ONLY for the held cases: queued hand departures, or a
+   QUEUED MSG_SHUFFLE_HAND (its own resort owns the shape).
+3. A departure's gap-close rides the leaver's own outbound flight -
+   NEVER held for a queued shuffle (the hole sitting until the gather
+   was the owner's "a time gap in place of loops").
+4. THE PADDING VALVE: inter-event pacing holds compress (factor
+   clamp(6 / backlog, 0.25, 1.0)) once more than 6 events sit queued -
+   the state runs whole turns ahead of the paced playback, and serial
+   full-size holds starved it until hand events played tens of seconds
+   late (the deck-return "stay in hand" report). The animations
+   themselves never compress; the completion barrier still serializes
+   every group.
+5. An event whose animations the COMPLETION BARRIER already waits
+   (the shuffle's gather+deal, the deck reseat glides) holds only a
+   short pacing beat afterwards (0.10-0.15s) - never the animation's
+   own span again on top of the barrier.
+
 ## R36. Pile VIEW lists flip at the card's OWN tween completion
 (round 61, owner-mandated)
 
@@ -459,3 +493,49 @@ visibly lifts off). Hand-TARGET reads are PURE (`_hand_slot_at` /
 `_hand_marker_x` clamp and never mutate the row): the retired
 _append_hand_marker phantom-append is what looped the resort 2/3/4x
 - never reintroduce a mutating target read.
+
+## AR-ANM (round 73 - the animation & list-flow binding rules)
+
+The full specification lives in [ANIMATION-SPEC.md](ANIMATION-SPEC.md)
+(= docs/animation-rebuild-spec.md, rev 3). The SHORT canonical map of the
+same law - the round-history defect analysis, the general flow mechanism
+(three streams + the projection), THE ORDER OF PLAY stages 0-8, and how
+order & tweens apply to one card's / a bunch of cards' 3D meshes at
+event tween - lives in
+[FLOW-AND-TWEEN-ORDER.md](FLOW-AND-TWEEN-ORDER.md) (round 74,
+owner-mandated). Read the short map first; if the code and it disagree,
+the code is wrong. These are the OWNER-BINDING rules agreed in round 73 -
+violating one is a regression even if the code "works":
+
+1. **The mesh IS the list (L6).** Every MOVE playback consumes the
+   EVENT's own destination (`e["to"]`) - never the card's current
+   (batch-advanced) state. A returned card's mesh must land INSIDE
+   the destination pile, absorbed, before the next phase may run.
+2. **The composite return chain reads as four phases (E1):** the
+   departures -> the meshes land INSIDE the deck -> the VISIBLE
+   full tracked shuffle wiggle -> the draws fly out. The shuffle is
+   never a 0.08s stub, and the draws wait the wiggle's end.
+3. **The barrier never leaks (R8).** An event's group completes (or
+   snaps) before the next event starts - the budget renews on every
+   task completion; expiry snaps the group; a silent leak is a
+   defect.
+4. **ONE speed value (P5).** There is no Instant/Fast/Normal/Slow
+   list. The single `duel_anim_speed` float multiplier scales EVERY
+   animation - the embedded effect / summon animations included.
+   Never add a new unscaled animation span.
+5. **The privacy resort is untrackable (SH5).** Hidden-hand shuffles
+   gather ALL cards simultaneously, horizontally straight, into ONE
+   indistinguishable center stack; the order changes under the
+   stack; the deal-out goes by the new order. No per-card stagger
+   or z-step may exist during the gather/stack.
+6. **add -> reveal -> confirm -> the regroup (SH6).** A queued or
+   playing hand CONFIRM holds every row solve; the row regroups
+   only after the reveal's OK.
+7. **The view switch re-faces (T4).** set_perspective refreshes the
+   face + rotation state of BOTH rows' hand cards, the held/riding
+   rows included.
+8. **The order of play is canonical (spec 4.5).** Engine stream ->
+   state apply + L1 instructions -> enqueue -> one lifecycle at a
+   time (clusters) -> the event's own animation -> the barrier ->
+   finalize + complete -> the beat -> the drain reconcile. Nothing
+   reorders the engine's stream.

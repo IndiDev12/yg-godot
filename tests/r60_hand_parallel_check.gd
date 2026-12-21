@@ -45,8 +45,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R60Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -154,33 +154,44 @@ func _poll_until_rest() -> void:
                 await get_tree().process_frame
 
 
-## Restores cards to side 0's hand after a check: repoints the state,
-## frees the stale views and lets the board sync re-spawn them at their
-## slots (the drain catch-up path - the same net the real duel uses).
-## The caller clears the card's OLD zone slot (szone[seq] etc.) first.
+## Restores cards to side 0's hand after a check. ROUND 65: the restore
+## goes through the DUEL SEQUENCE CONTROLLER - a MOVE-to-hand event per
+## card (the presentation projection only follows the sequence's own
+## events; the old state-mutation + sync catch-up bypassed it and left
+## the restored cards un-presented). The caller clears the card's OLD
+## zone slot (szone[seq] etc.) first.
 func _restore_to_hand(cards: Array) -> void:
         var hand0: Array = view.state.zones[0][C.LOCATION_HAND]
-        var deck: Array = view.state.zones[0][C.LOCATION_DECK]
-        var grave: Array = view.state.zones[0][C.LOCATION_GRAVE]
+        var events: Array = []
         for card in cards:
-                grave.erase(card)
-                deck.erase(card)
+                var from_con: int = card.con
+                var from_loc: int = card.loc
+                var from_seq: int = card.seq
+                var zone = view.state.zones[from_con].get(from_loc, [])
+                if zone != null:
+                                (zone as Array).erase(card)
                 if not hand0.has(card):
                                 hand0.append(card)
                 card.con = 0
                 card.loc = C.LOCATION_HAND
+                card.pos = C.POS_FACEUP_ATTACK
                 card.seq = hand0.size() - 1
                 view.state.note_hand_arrival(0, card)
                 var cv: DuelCardView = view._views.get(card, null)
                 if cv != null and is_instance_valid(cv):
                                 cv.queue_free()
                                 view._views.erase(card)
-                view._pending_hand_cards.erase(card)
-                view._departing_hand_cards.erase(card)
-        view.set_pending_hand_cards(view._pending_hand_cards)
-        view.set_departing_hand_cards(view._departing_hand_cards)
-        view.sync_from_events([])
-        await get_tree().create_timer(0.45).timeout
+                events.append({"id": C.MSG_MOVE, "player": 0, "code": card.code,
+                                "from": {"con": from_con, "loc": from_loc, "seq": from_seq, "pos": 0},
+                                "to": {"con": 0, "loc": C.LOCATION_HAND, "seq": card.seq,
+                                                "pos": card.pos},
+                                "reason": C.REASON_EFFECT, "_card": card})
+        scene.seq.enqueue_batch(events)
+        var waited := 0.0
+        while waited < 6.0 and (not scene._event_queue.is_empty() or scene.seq.is_busy()):
+                await get_tree().process_frame
+                waited += get_process_delta_time()
+        await get_tree().create_timer(0.2).timeout
 
 
 ## The hand row's horizontal spread is centered on the row container.
@@ -238,18 +249,23 @@ func _check_departure_parallel_once() -> void:
                         "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": hand0.size(), "pos": 0},
                         "to": {"con": 0, "loc": C.LOCATION_SZONE, "seq": 0, "pos": leaver.pos},
                         "reason": C.REASON_EFFECT, "_depart_card": leaver}
-        view.animate_move(ev)
+        # ROUND 65: the event goes through the DUEL SEQUENCE CONTROLLER's
+        # queue - the ONE authority (the old direct animate_move bypassed
+        # the presentation state application)
+        scene.seq.enqueue_batch([ev])
+        await get_tree().process_frame
+        await get_tree().process_frame
         # the parallel window: sample IMMEDIATELY - the stayers' glides
         # and the leaver's flight started in the SAME instant
         sampler.call()
+        _eq("dep: the leaver was in flight",
+                        leaver_view != null and leaver_view.is_animating(), true)
         await get_tree().create_timer(0.2).timeout
         for _i in 4:
                 sampler.call()
                 await get_tree().create_timer(sample).timeout
         _eq("dep: the stayers GLIDED IN PARALLEL with the leaver's flight",
                         stayers.all(func(c): return int(sessions[c]) == 1), true)
-        _eq("dep: the leaver was in flight",
-                        leaver_view != null and leaver_view.is_animating(), true)
         # rest, then the freeze window: NOTHING may move again - the ONE
         # wave already ran; settle / flush / recenter are all no-ops
         _poll_until_rest()
@@ -289,11 +305,15 @@ func _check_departure_group_one_wave() -> void:
         var sampler: Callable = track["sampler"]
         var sessions: Dictionary = track["sessions"]
         # the queued group: BOTH leavers already left the state hand
-        # (results applied at batch time), L2's event still QUEUED
+        # (results applied at batch time), L2's event still QUEUED - the
+        # controller's derived track knows both (l1 by its event's play,
+        # l2 by the projection-vs-state comparison)
         hand0.erase(l1)
         hand0.erase(l2)
-        view._departing_hand_cards[l2] = true
-        view.set_departing_hand_cards(view._departing_hand_cards)
+        l2.con = 0
+        l2.loc = C.LOCATION_GRAVE
+        l2.seq = grave.size()
+        grave.append(l2)
         # L1's event plays (its leaving is un-tracked at event start):
         # the row must HOLD its shape - the stayers stay still
         l1.con = 0
@@ -304,25 +324,30 @@ func _check_departure_group_one_wave() -> void:
                         "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},
                         "to": {"con": 0, "loc": C.LOCATION_GRAVE, "seq": l1.seq, "pos": l1.pos},
                         "reason": C.REASON_EFFECT, "_depart_card": l1}
-        view.animate_move(ev1)
-        for _i in 14:
-                sampler.call()
-                await get_tree().create_timer(sample).timeout
-        _eq("group: the row HOLDS while the second leaver is still QUEUED",
-                        stayers.all(func(c): return int(sessions[c]) == 0), true)
-        # L2's event plays NOW - the LAST leaver's flight-start close
-        # serves the whole group in ONE wave
-        view._departing_hand_cards.erase(l2)
-        view.set_departing_hand_cards(view._departing_hand_cards)
-        l2.con = 0
-        l2.loc = C.LOCATION_GRAVE
-        l2.seq = grave.size()
-        grave.append(l2)
         var ev2 := {"id": C.MSG_MOVE, "player": 0, "code": l2.code,
                         "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},
                         "to": {"con": 0, "loc": C.LOCATION_GRAVE, "seq": l2.seq, "pos": l2.pos},
                         "reason": C.REASON_EFFECT, "_depart_card": l2}
-        view.animate_move(ev2)
+        # ROUND 65: the WHOLE group enters the controller's queue - the
+        # L1 event plays first (the row must HOLD: L2 still queued), the
+        # barrier waits L1's flight out, then L2's own event's close
+        # serves the whole group in ONE wave (the derived track carries
+        # the queued membership; no manual set bookkeeping)
+        # ROUND 67: the pair plays as ONE MOVE BURST now - L1 lifts at
+        # once, L2's delayed flight lifts one STAGGER later, and the
+        # group's ONE close runs a hair AFTER the last lift (never into
+        # a still-sitting leaver). The first samples must read the HOLD
+        # through both take-offs; the close wave lands right after.
+        scene.seq.enqueue_batch([ev1, ev2])
+        await get_tree().process_frame
+        await get_tree().process_frame
+        for _i in 2:
+                sampler.call()
+                await get_tree().create_timer(sample).timeout
+        _eq("group: the row HOLDS while the second leaver is still SITTING",
+                        stayers.all(func(c): return int(sessions[c]) == 0), true)
+        # the last leaver lifts one stagger later - the scheduled close
+        # serves the whole group in ONE wave
         _poll_until_rest()
         for _i in 10:
                 sampler.call()
@@ -369,14 +394,21 @@ func _check_add_reveal_order() -> void:
                         "to": {"con": 0, "loc": C.LOCATION_HAND, "seq": card.seq,
                                         "pos": card.pos},
                         "reason": C.REASON_EFFECT, "_card": card}
-        view._pending_hand_cards.erase(card)
-        view.set_pending_hand_cards(view._pending_hand_cards)
         var card_view: DuelCardView = null
-        # the add's window: ONE parallel wave (the arrangement glides with
-        # the flight); the arrival's reveal RIDES the flight itself - the
-        # render face is on from the takeoff, but the art only reads once
-        # the fold's slerp turns the card past edge-on, mid-air
-        view.animate_move(ev)
+        # ROUND 65: the arrival goes through the controller's queue (the
+        # presentation projection gains the card at the event's own play -
+        # the old direct animate_move call sidestepped the state
+        # application). The add's window: ONE parallel wave (the
+        # arrangement glides with the flight); the arrival's reveal RIDES
+        # the flight itself - the render face is on from the takeoff, but
+        # the art only reads once the fold's slerp turns the card past
+        # edge-on, mid-air
+        scene.seq.enqueue_batch([ev])
+        await get_tree().process_frame
+        await get_tree().process_frame
+        card_view = view._views.get(card, null)
+        _eq("reveal: the card is PRESENTED at its event's play (no pre-placed view)",
+                        card_view != null or scene._pending_hand_cards.has(card), true)
         sampler.call()
         for _i in 3:
                 await get_tree().create_timer(sample).timeout
@@ -456,11 +488,20 @@ func _check_mixed_arrival_holds_shape() -> void:
         var track := _make_session_tracker(old_cards)
         var sampler: Callable = track["sampler"]
         var sessions: Dictionary = track["sessions"]
-        # the leaver left the state hand but its event is still QUEUED
+        # the leaver left the state hand but its event is still QUEUED -
+        # the state applied the whole batch up front (the production
+        # semantics), the controller's derived track holds the leaver
         hand0.erase(leaver)
-        view._departing_hand_cards[leaver] = true
-        view.set_departing_hand_cards(view._departing_hand_cards)
-        # the ARRIVAL's event plays first (deck -> hand)
+        leaver.con = 0
+        leaver.loc = C.LOCATION_GRAVE
+        leaver.seq = grave.size()
+        grave.append(leaver)
+        # the ARRIVAL plays first (deck -> hand), the DEPARTURE is queued
+        # behind it: the batch enters the controller's queue in order.
+        # The leaver's x (the row's most-right solved slot before it
+        # leaves) is where the arrival must end after the group's ONE
+        # close wave pulls it in from the append edge.
+        var leaver_slot_x: float = (view._views.get(leaver, null) as DuelCardView).position.x                         if view._views.get(leaver, null) != null else 0.0
         var card = deck.pop_back()
         card.con = 0
         card.loc = C.LOCATION_HAND
@@ -473,29 +514,22 @@ func _check_mixed_arrival_holds_shape() -> void:
                         "to": {"con": 0, "loc": C.LOCATION_HAND, "seq": card.seq,
                                         "pos": card.pos},
                         "reason": C.REASON_EFFECT, "_card": card}
-        view._pending_hand_cards.erase(card)
-        view.set_pending_hand_cards(view._pending_hand_cards)
-        view.animate_move(ev)
+        var ev_leaver := {"id": C.MSG_MOVE, "player": 0, "code": leaver.code,
+                        "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},
+                        "to": {"con": 0, "loc": C.LOCATION_GRAVE, "seq": leaver.seq,
+                                        "pos": leaver.pos},
+                        "reason": C.REASON_EFFECT, "_depart_card": leaver}
+        scene.seq.enqueue_batch([ev, ev_leaver])
+        await get_tree().process_frame
+        await get_tree().process_frame
         sampler.call()
         for _i in 14:
                 await get_tree().create_timer(sample).timeout
                 sampler.call()
         _eq("mixed: the HELD row never solved into the still-sitting leaver",
                         old_cards.all(func(c): return int(sessions[c]) == 0), true)
-        # the leaver's own event plays NOW: its flight-start close pulls
-        # the whole row - the arrival included - in ONE wave
-        view._departing_hand_cards.erase(leaver)
-        view.set_departing_hand_cards(view._departing_hand_cards)
-        leaver.con = 0
-        leaver.loc = C.LOCATION_GRAVE
-        leaver.seq = grave.size()
-        grave.append(leaver)
-        var ev2 := {"id": C.MSG_MOVE, "player": 0, "code": leaver.code,
-                        "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},
-                        "to": {"con": 0, "loc": C.LOCATION_GRAVE, "seq": leaver.seq,
-                                        "pos": leaver.pos},
-                        "reason": C.REASON_EFFECT, "_depart_card": leaver}
-        view.animate_move(ev2)
+        # the leaver's own event plays at the barrier: its flight-start
+        # close pulls the whole row - the arrival included - in ONE wave
         _poll_until_rest()
         for _i in 10:
                 sampler.call()
@@ -505,16 +539,37 @@ func _check_mixed_arrival_holds_shape() -> void:
         for _i in 8:
                 sampler.call()
                 await get_tree().create_timer(sample).timeout
-        _eq("mixed: the leaver's close pulled the whole row in ONE wave",
-                        old_cards.all(func(c): return int(sessions[c]) == 1), true)
+        # ROUND 65 semantics: the arrival ALREADY PLAYED (it is a
+        # presented member), so the row's slot count never changed - the
+        # leaver's close resolves the row exactly ONCE: the old cards
+        # keep their ALREADY-SOLVED slots (sessions stay 0 - nothing
+        # ever compressed them into the leaver's slot), and the ONE
+        # wave that runs is the arrival's own pull-in from the append
+        # edge to the freed most-right slot.
+        _eq("mixed: the held row's old cards NEVER re-aimed (already solved)",
+                        old_cards.all(func(c): return int(sessions[c]) == 0), true)
+        var arr_view: DuelCardView = view._views.get(card, null)
+        _eq("mixed: the ONE close wave pulled the arrival onto the freed slot",
+                        arr_view != null and absf(arr_view.position.x - leaver_slot_x) < 0.05, true)
         _eq("mixed: the row ends CENTERED", _row_centered(0), true)
-        # cleanup: back to the hand / the deck through the sync catch-up
+        # cleanup: back to the hand / the deck through the controller (the
+        # presentation only follows the sequence's own events now)
         hand0.erase(card)
         deck.append(card)
         card.loc = C.LOCATION_DECK
         card.seq = deck.size() - 1
+        scene.seq.enqueue_batch([{"id": C.MSG_MOVE, "player": 0, "code": card.code,
+                        "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},
+                        "to": {"con": 0, "loc": C.LOCATION_DECK, "seq": card.seq,
+                                        "pos": card.pos},
+                        "reason": C.REASON_EFFECT, "_depart_card": card}])
+        var wait_clean := 0.0
+        while wait_clean < 6.0 and (not scene._event_queue.is_empty() or scene.seq.is_busy()):
+                await get_tree().process_frame
+                wait_clean += get_process_delta_time()
         var cv: DuelCardView = view._views.get(card, null)
-        if cv != null:
-                        cv.queue_free()
-                        view._views.erase(card)
+        if cv != null and not cv.is_animating():
+                cv.queue_free()
+                view._views.erase(card)
+                view.sync_from_events([])
         await _restore_to_hand([leaver])

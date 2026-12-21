@@ -12,7 +12,7 @@
 # must NOT read as material etc.).
 extends Node
 
-const DECK := "res://deck/Gem-knight.ydk"
+const DECK := "res://deck/TestDeck.ydk"
 const C := preload("res://gdscripts/duel/DuelConstants.gd")
 
 var checks := 0
@@ -30,7 +30,7 @@ func _ready() -> void:
         await get_tree().process_frame
         DuelSession.set_config({
                 "nickname": "Tester",
-                "deck_name": "Gem-Knight",
+                "deck_name": "TestDeck",
                 "deck_path": ProjectSettings.globalize_path(DECK),
                 "mode": "single",
                 "format": "GOAT",

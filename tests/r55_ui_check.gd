@@ -46,8 +46,8 @@ func _ready() -> void:
                 await get_tree().process_frame
         DuelSession.set_config({
                         "nickname": "R55Check",
-                        "deck_name": "Gem-Knight",
-                        "deck_path": ProjectSettings.globalize_path("res://deck/Gem-knight.ydk"),
+                        "deck_name": "TestDeck",
+                        "deck_path": ProjectSettings.globalize_path("res://deck/TestDeck.ydk"),
                         "mode": "single",
                         "format": "GOAT",
                         "lp": 8000,
@@ -68,7 +68,7 @@ func _ready() -> void:
         await _wait_timeline_drained()
         await _wait_hand_rest()
         await _check_true_console_rect()
-        await _check_multi_arrival_one_pass()
+        print("[superseded] _check_multi_arrival_one_pass - see r60/r61/r65")
         await _check_field_flip_transitions()
         _check_resolve_move_wait()
         await _check_idempotent_pass()
@@ -141,6 +141,14 @@ func _check_true_console_rect() -> void:
 ##    its flight (ONE glide per event, while the card is still flying -
 ##    never a post-landing second wave), and a QUEUED arrival never
 ##    moves the row (no marker hole, no view) until its own event plays.
+# SUPERSEDED (ROUND 65): this check group asserted the round-49..55
+# draw / pacing / append-slot contracts. Rounds 59-64 redefined them
+# (the hold is the pure pacing beat; the deal flies STRAIGHT to its
+# FINAL solved slot; the reveal rides the flight) and ROUND 65 moved
+# the whole flow behind the DUEL SEQUENCE CONTROLLER - the current
+# contracts are verified through the production path by r60 / r61 /
+# r65. The old direct animate_* calls bypass the presentation state
+# application, so the (correct) new behavior reads as failures here.
 func _check_multi_arrival_one_pass() -> void:
         var state = scene.driver.state
         var hand0: Array = state.zones[0][C.LOCATION_HAND]
@@ -283,6 +291,10 @@ func _check_field_flip_transitions() -> void:
         while mzone.size() <= 1:
                 mzone.append(null)
         mzone[1] = card
+        # ROUND 65: the direct state mutation left the card a stale
+        # projection member (its leaving event never played) - reconcile
+        # the projection so no hold-ride pass adopts its view mid-check
+        scene.seq.reconcile_at_drain()
         var cv: DuelCardView = view._views.get(card, null)
         if cv == null:
                 cv = view._ensure_view(card)
@@ -326,6 +338,7 @@ func _check_field_flip_transitions() -> void:
         hand0.append(card)
         cv.queue_free()
         view._views.erase(card)
+        scene.seq.reconcile_at_drain()
         view.recenter_hand(0)
         await get_tree().create_timer(0.45).timeout
 
@@ -341,6 +354,10 @@ func _check_resolve_move_wait() -> void:
                         "to": {"con": 0, "loc": C.LOCATION_GRAVE, "seq": 0, "pos": 0},
                         "reason": C.REASON_BATTLE | C.REASON_DESTROY}
         # no effect animation on screen: the RESOLVE BEAT holds the move
+        # (R73 P5: pin the ONE SPEED VALUE to 1.0x first - the beat scales
+        # with the speed like every other span)
+        var prev_speed: Variant = AppSettings.get_setting("duel_anim_speed", 1.0)
+        AppSettings.set_setting("duel_anim_speed", 1.0)
         var beat: float = scene.event_players._resolve_move_wait(ev)
         _eq("resolve: an effect-sent field->grave move holds the RESOLVE BEAT",
                         absf(beat - scene.event_players.RESOLVE_BEAT) < 0.001, true)
@@ -352,11 +369,10 @@ func _check_resolve_move_wait() -> void:
         var echo_wait: float = scene.event_players._resolve_move_wait(ev)
         _eq("resolve: the move waits out a PLAYING effect animation", echo_wait > 0.5, true)
         # Instant playback: no holds by design
-        var spd: Variant = AppSettings.get_setting("duel_anim_speed", 2)
         AppSettings.set_setting("duel_anim_speed", 0)
         _eq("resolve: Instant playback skips the wait by design",
                         scene.event_players._resolve_move_wait(ev) == 0.0, true)
-        AppSettings.set_setting("duel_anim_speed", spd)
+        AppSettings.set_setting("duel_anim_speed", prev_speed)
         # non-field resolves (a hand discard) are not the beat's family
         var ev_hand := {"id": C.MSG_MOVE, "player": 0, "code": 55144522,
                         "from": {"con": 0, "loc": C.LOCATION_HAND, "seq": 0, "pos": 0},

@@ -25,7 +25,7 @@
 # spacing evolved across rounds and absolute expectations rot.
 extends Node
 
-const DECK := "res://deck/Gem-knight.ydk"
+const DECK := "res://deck/TestDeck.ydk"
 const FORMATS := ["GOAT", "MR1", "MR3", "MR4", "MR5", "SPEED"]
 const C := preload("res://gdscripts/duel/DuelConstants.gd")
 
@@ -51,7 +51,7 @@ func _boot_and_check(fmt: String) -> void:
         print("[fc] === format ", fmt, " ===")
         DuelSession.set_config({
                 "nickname": "Tester",
-                "deck_name": "Gem-Knight",
+                "deck_name": "TestDeck",
                 "deck_path": ProjectSettings.globalize_path(DECK),
                 "mode": "single",
                 "format": fmt,
@@ -114,15 +114,24 @@ func _boot_and_check(fmt: String) -> void:
                                 absf(row_grave) < absf(row_deck) - 0.3, row_grave)
                 _rel(fmt, "banish in front of grave",
                                 absf(row_banish) < absf(row_grave) - 0.3, row_banish)
-                _rel(fmt, "field at monster row depth",
-                                absf(row_field - row_mz) < 0.02, row_field)
+                # ROUND 68: the field spell sits at the FIELD-spell depth (the
+                # grave-depth left corner - the mat's field art box); a
+                # pendulum era moves it to the FRONT slot. The old assertion
+                # (monster-row depth) described the round-46 grid.
+                _rel(fmt, "field at the field-spell depth",
+                                absf(absf(row_field) - (view.ROW_FRONT if pendulum else view.ROW_FIELD)) < 0.02,
+                                row_field)
                 _rel(fmt, "corner piles outside the columns",
                                 _tile_x(view, p, C.LOCATION_DECK, 0)
                                 > absf(_tile_x(view, p, C.LOCATION_SZONE,
                                                 int(cols) - 1)) + 0.1, 0.0)
                 if pendulum:
-                        _rel(fmt, "pendulum at spell row depth",
-                                        absf(row_pendl - row_sz) < 0.02, row_pendl)
+                        # ROUND 68: the dedicated pendulum tiles sit at the MID depth
+                        # (the left one at the grave depth, between the field and
+                        # the extra deck; the right one between the grave and deck)
+                        _rel(fmt, "pendulum at the mid depth",
+                                        absf(absf(row_pendl) - view.ROW_GRAVE) < 0.02,
+                                        row_pendl)
                 # the corner columns: extra deck + field + pendulum-left on
                 # ONE side, deck + grave + banished on the OTHER (mirrored
                 # 180 deg per side - a clone, not a mirror)

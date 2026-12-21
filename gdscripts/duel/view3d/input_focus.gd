@@ -109,16 +109,13 @@ func process_frame(delta: float) -> void:
 				if not view._pile_active.is_empty():
 								view._pile_t += delta
 								view._animate_pile_glows()
-				# ROUND 51: the stuck-flight watchdog - a flight wedged for over
-				# 4 s (interrupted mid-move and never replaced) is snapped into
-				# its recorded final state, so a hand never rests frozen mid-
-				# board ("frozen or cutted before finishing ... fixed only by
-				# new event or by adjust the preview ui"). Every animation
-				# ENDS in its correct final state, whatever interrupted it.
-				for vkey in view._views:
-								var wv := view._views[vkey] as DuelCardView
-								if wv != null and is_instance_valid(wv) and wv.flight_stuck():
-												wv.finish_flight_now()
+				# ROUND 66: the stuck-flight watchdog MOVED - the ANIMATION
+				# DIRECTOR's per-frame sweep is the one authority now (every
+				# tracked channel - flights, board motion, echo, delays - not
+				# just the card slots): an entry wedged over 4.5 s is snapped
+				# into its recorded final state and resolved, so a hand never
+				# rests frozen mid-board ("frozen or cutted before finishing")
+				# and no completion is ever lost. See anim/duel_tween_director.gd.
 				for p in 2:
 								# ROUND 34: the squeeze budget is measured at the hand
 								# plane's live camera depth - a perspective swing (or any

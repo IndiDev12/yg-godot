@@ -15,7 +15,7 @@
 #   4. prints a PASS/FAIL summary.
 extends Node
 
-const DECK := "res://deck/Gem-knight.ydk"
+const DECK := "res://deck/TestDeck.ydk"
 
 var scene: Control
 var driver: DuelDriver
@@ -59,7 +59,7 @@ func _ready() -> void:
         print("[t] window size now: ", get_window().size)
         DuelSession.set_config({
                 "nickname": "Tester",
-                "deck_name": "Gem-Knight",
+                "deck_name": "TestDeck",
                 "deck_path": ProjectSettings.globalize_path(DECK),
                 "mode": (OS.get_environment("DUEL_TEST_MODE")
                                 if OS.get_environment("DUEL_TEST_MODE") != ""
